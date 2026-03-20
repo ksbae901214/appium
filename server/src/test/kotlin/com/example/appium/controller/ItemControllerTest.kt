@@ -13,6 +13,7 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delet
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put
+import org.springframework.test.web.servlet.result.MockMvcResultMatchers.content
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 
@@ -126,9 +127,9 @@ class ItemControllerTest {
     }
 
     @Test
-    fun `GET root returns 404 not 500`() {
+    fun `GET root returns 200`() {
         mockMvc.perform(get("/"))
-            .andExpect(status().isNotFound)
+            .andExpect(status().isOk)
     }
 
     @Test

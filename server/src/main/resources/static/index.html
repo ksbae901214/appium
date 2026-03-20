@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Appium Local Server</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #0f172a;
+            color: #e2e8f0;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+            border-bottom: 1px solid #334155;
+            padding: 1.5rem 2rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .header h1 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #f8fafc;
+        }
+
+        .header h1 span { color: #38bdf8; }
+
+        .status-badge {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: #065f46;
+            color: #6ee7b7;
+            padding: 0.4rem 1rem;
+            border-radius: 9999px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            background: #34d399;
+            border-radius: 50%;
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.4; }
+        }
+
+        .main { flex: 1; padding: 2rem; max-width: 1200px; margin: 0 auto; width: 100%; }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        @media (max-width: 768px) { .grid { grid-template-columns: 1fr; } }
+
+        .card {
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 12px;
+            padding: 1.5rem;
+        }
+
+        .card h2 {
+            font-size: 1.1rem;
+            margin-bottom: 1rem;
+            color: #94a3b8;
+            font-weight: 600;
+        }
+
+        .endpoint-list { list-style: none; }
+
+        .endpoint-list li {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.6rem 0;
+            border-bottom: 1px solid #334155;
+            font-size: 0.9rem;
+        }
+
+        .endpoint-list li:last-child { border-bottom: none; }
+
+        .method {
+            font-size: 0.75rem;
+            font-weight: 700;
+            padding: 0.2rem 0.5rem;
+            border-radius: 4px;
+            min-width: 55px;
+            text-align: center;
+        }
+
+        .method-get { background: #064e3b; color: #6ee7b7; }
+        .method-post { background: #1e3a5f; color: #7dd3fc; }
+        .method-put { background: #713f12; color: #fcd34d; }
+        .method-delete { background: #7f1d1d; color: #fca5a5; }
+
+        .endpoint-path {
+            font-family: 'SF Mono', 'Fira Code', monospace;
+            color: #e2e8f0;
+        }
+
+        .endpoint-desc { color: #64748b; margin-left: auto; font-size: 0.8rem; }
+
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 0.5rem 0;
+            border-bottom: 1px solid #334155;
+        }
+
+        .info-row:last-child { border-bottom: none; }
+        .info-label { color: #64748b; }
+        .info-value { color: #e2e8f0; font-family: monospace; }
+
+        .try-section { margin-top: 2rem; }
+
+        .try-section h2 { font-size: 1.1rem; color: #94a3b8; margin-bottom: 1rem; }
+
+        .try-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+
+        @media (max-width: 768px) { .try-grid { grid-template-columns: 1fr; } }
+
+        .try-btn {
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 8px;
+            padding: 1rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: left;
+            color: #e2e8f0;
+        }
+
+        .try-btn:hover {
+            border-color: #38bdf8;
+            background: #1e3a5f;
+        }
+
+        .try-btn .label { font-weight: 600; margin-bottom: 0.3rem; }
+        .try-btn .desc { font-size: 0.8rem; color: #64748b; }
+
+        .result-panel {
+            margin-top: 1rem;
+            background: #0f172a;
+            border: 1px solid #334155;
+            border-radius: 8px;
+            overflow: hidden;
+            display: none;
+        }
+
+        .result-panel.visible { display: block; }
+
+        .result-header {
+            background: #1e293b;
+            padding: 0.5rem 1rem;
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.8rem;
+            color: #94a3b8;
+            border-bottom: 1px solid #334155;
+        }
+
+        .result-body {
+            padding: 1rem;
+            font-family: 'SF Mono', 'Fira Code', monospace;
+            font-size: 0.85rem;
+            white-space: pre-wrap;
+            color: #a5f3fc;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .footer {
+            text-align: center;
+            padding: 1.5rem;
+            color: #475569;
+            font-size: 0.8rem;
+            border-top: 1px solid #1e293b;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1><span>Appium</span> Local Server</h1>
+        <div class="status-badge">
+            <div class="status-dot"></div>
+            Running
+        </div>
+    </div>
+
+    <div class="main">
+        <div class="grid">
+            <div class="card">
+                <h2>API Endpoints</h2>
+                <ul class="endpoint-list">
+                    <li>
+                        <span class="method method-get">GET</span>
+                        <span class="endpoint-path">/api/health</span>
+                        <span class="endpoint-desc">Health check</span>
+                    </li>
+                    <li>
+                        <span class="method method-get">GET</span>
+                        <span class="endpoint-path">/api/v1/items</span>
+                        <span class="endpoint-desc">List all</span>
+                    </li>
+                    <li>
+                        <span class="method method-get">GET</span>
+                        <span class="endpoint-path">/api/v1/items/{id}</span>
+                        <span class="endpoint-desc">Get by ID</span>
+                    </li>
+                    <li>
+                        <span class="method method-post">POST</span>
+                        <span class="endpoint-path">/api/v1/items</span>
+                        <span class="endpoint-desc">Create</span>
+                    </li>
+                    <li>
+                        <span class="method method-put">PUT</span>
+                        <span class="endpoint-path">/api/v1/items/{id}</span>
+                        <span class="endpoint-desc">Update</span>
+                    </li>
+                    <li>
+                        <span class="method method-delete">DELETE</span>
+                        <span class="endpoint-path">/api/v1/items/{id}</span>
+                        <span class="endpoint-desc">Delete</span>
+                    </li>
+                </ul>
+            </div>
+
+            <div class="card">
+                <h2>Server Info</h2>
+                <div class="info-row">
+                    <span class="info-label">Status</span>
+                    <span class="info-value" id="server-status">Checking...</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Port</span>
+                    <span class="info-value" id="server-port">-</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Uptime</span>
+                    <span class="info-value" id="server-timestamp">-</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Items Count</span>
+                    <span class="info-value" id="items-count">-</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Framework</span>
+                    <span class="info-value">Spring Boot 3.5</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Language</span>
+                    <span class="info-value">Kotlin</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="try-section">
+            <h2>Try It</h2>
+            <div class="try-grid">
+                <button class="try-btn" onclick="tryApi('GET', '/api/health')">
+                    <div class="label">Health Check</div>
+                    <div class="desc">GET /api/health</div>
+                </button>
+                <button class="try-btn" onclick="tryApi('GET', '/api/v1/items')">
+                    <div class="label">List Items</div>
+                    <div class="desc">GET /api/v1/items</div>
+                </button>
+                <button class="try-btn" onclick="createSampleItem()">
+                    <div class="label">Create Sample Item</div>
+                    <div class="desc">POST /api/v1/items</div>
+                </button>
+                <button class="try-btn" onclick="deleteAllItems()">
+                    <div class="label">Clear All Items</div>
+                    <div class="desc">Delete all items one by one</div>
+                </button>
+            </div>
+            <div class="result-panel" id="result-panel">
+                <div class="result-header">
+                    <span id="result-method">GET</span>
+                    <span id="result-status">200 OK</span>
+                </div>
+                <div class="result-body" id="result-body"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="footer">
+        Appium Local Server &middot; Kotlin + Spring Boot &middot; For mobile app testing
+    </div>
+
+    <script>
+        async function fetchServerInfo() {
+            try {
+                const health = await fetch('/api/health').then(r => r.json());
+                document.getElementById('server-status').textContent = health.status;
+                document.getElementById('server-port').textContent = location.port || '80';
+                document.getElementById('server-timestamp').textContent =
+                    new Date(health.timestamp).toLocaleTimeString();
+
+                const items = await fetch('/api/v1/items').then(r => r.json());
+                document.getElementById('items-count').textContent = items.total;
+            } catch {
+                document.getElementById('server-status').textContent = 'Error';
+            }
+        }
+
+        async function tryApi(method, path, body) {
+            const panel = document.getElementById('result-panel');
+            const resultBody = document.getElementById('result-body');
+            const resultMethod = document.getElementById('result-method');
+            const resultStatus = document.getElementById('result-status');
+
+            resultBody.textContent = 'Loading...';
+            panel.classList.add('visible');
+            resultMethod.textContent = method + ' ' + path;
+
+            try {
+                const options = { method, headers: {} };
+                if (body) {
+                    options.headers['Content-Type'] = 'application/json';
+                    options.body = JSON.stringify(body);
+                }
+                const res = await fetch(path, options);
+                resultStatus.textContent = res.status + ' ' + res.statusText;
+
+                const text = await res.text();
+                try {
+                    resultBody.textContent = JSON.stringify(JSON.parse(text), null, 2);
+                } catch {
+                    resultBody.textContent = text;
+                }
+            } catch (err) {
+                resultStatus.textContent = 'Error';
+                resultBody.textContent = err.message;
+            }
+
+            fetchServerInfo();
+        }
+
+        async function createSampleItem() {
+            const names = ['Pixel Phone', 'Galaxy Tab', 'iPad Mini', 'OnePlus Watch', 'AirPods Pro'];
+            const item = {
+                name: names[Math.floor(Math.random() * names.length)],
+                description: 'Sample item created at ' + new Date().toLocaleTimeString(),
+                price: Math.round(Math.random() * 500 * 100) / 100
+            };
+            await tryApi('POST', '/api/v1/items', item);
+        }
+
+        async function deleteAllItems() {
+            const res = await fetch('/api/v1/items').then(r => r.json());
+            for (const item of res.items) {
+                await fetch('/api/v1/items/' + item.id, { method: 'DELETE' });
+            }
+            const panel = document.getElementById('result-panel');
+            const resultBody = document.getElementById('result-body');
+            const resultMethod = document.getElementById('result-method');
+            const resultStatus = document.getElementById('result-status');
+
+            panel.classList.add('visible');
+            resultMethod.textContent = 'DELETE all';
+            resultStatus.textContent = '204 No Content';
+            resultBody.textContent = 'Deleted ' + res.items.length + ' item(s)';
+            fetchServerInfo();
+        }
+
+        fetchServerInfo();
+        setInterval(fetchServerInfo, 5000);
+    </script>
+</body>
+</html>
