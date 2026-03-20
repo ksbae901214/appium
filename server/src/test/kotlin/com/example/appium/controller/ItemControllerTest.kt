@@ -124,4 +124,22 @@ class ItemControllerTest {
         mockMvc.perform(delete("/api/v1/items/non-existent"))
             .andExpect(status().isNotFound)
     }
+
+    @Test
+    fun `GET root returns 404 not 500`() {
+        mockMvc.perform(get("/"))
+            .andExpect(status().isNotFound)
+    }
+
+    @Test
+    fun `GET favicon returns 404 not 500`() {
+        mockMvc.perform(get("/favicon.ico"))
+            .andExpect(status().isNotFound)
+    }
+
+    @Test
+    fun `GET unknown path returns 404 not 500`() {
+        mockMvc.perform(get("/nonexistent/path"))
+            .andExpect(status().isNotFound)
+    }
 }

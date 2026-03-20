@@ -1,7 +1,7 @@
 package com.example.appium.e2e.base
 
 object TestConfig {
-    val serverUrl: String = System.getProperty("server.url") ?: "http://localhost:8080"
+    val serverUrl: String = System.getProperty("server.url") ?: "http://localhost:9090"
     val appiumUrl: String = System.getProperty("appium.url") ?: "http://localhost:4723"
     val platformName: String = System.getProperty("platform.name") ?: "Android"
     val deviceName: String = System.getProperty("device.name") ?: "emulator-5554"

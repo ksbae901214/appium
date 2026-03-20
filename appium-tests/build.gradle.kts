@@ -22,6 +22,6 @@ dependencies {
 tasks.withType<Test> {
     useJUnitPlatform()
 
-    systemProperty("server.url", System.getProperty("server.url") ?: "http://localhost:8080")
+    systemProperty("server.url", System.getProperty("server.url") ?: "http://localhost:9090")
     systemProperty("appium.url", System.getProperty("appium.url") ?: "http://localhost:4723")
 }

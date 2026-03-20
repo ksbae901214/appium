@@ -14,7 +14,7 @@ cd "$PROJECT_DIR"
 echo ""
 echo "[2/2] Appium E2E tests (requires running server + Appium + emulator)..."
 ./gradlew :appium-tests:test \
-    -Dserver.url="${SERVER_URL:-http://localhost:8080}" \
+    -Dserver.url="${SERVER_URL:-http://localhost:9090}" \
     -Dappium.url="${APPIUM_URL:-http://localhost:4723}"
 
 echo ""
