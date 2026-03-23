@@ -52,10 +52,10 @@ class HealthCheckTest {
     }
 
     @Test
-    fun `server items endpoint returns list`() {
+    fun `server suites endpoint returns list`() {
         assumeTrue(serverReachable, "Server is not running at ${TestConfig.serverUrl}")
 
-        val url = URI("${TestConfig.serverUrl}/api/v1/items").toURL()
+        val url = URI("${TestConfig.serverUrl}/api/v1/scripts/suites").toURL()
         val connection = url.openConnection() as HttpURLConnection
         connection.requestMethod = "GET"
         connection.connectTimeout = 5000
@@ -66,7 +66,7 @@ class HealthCheckTest {
             assertEquals(200, responseCode)
 
             val response = connection.inputStream.bufferedReader().readText()
-            assert(response.contains("items")) { "Response should contain items field" }
+            assert(response.contains("suites")) { "Response should contain suites field" }
             assert(response.contains("total")) { "Response should contain total field" }
         } finally {
             connection.disconnect()
