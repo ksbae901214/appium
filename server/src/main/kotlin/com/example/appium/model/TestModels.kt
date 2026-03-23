@@ -5,7 +5,7 @@ import java.util.UUID
 
 enum class Platform { IOS, ANDROID }
 enum class TestStatus { PENDING, RUNNING, PASSED, FAILED, ERROR, STOPPED }
-enum class ActionType { TAP, SEND_KEYS, SWIPE, SCROLL, WAIT, BACK, LAUNCH_APP }
+enum class ActionType { TAP, TAP_COORDINATE, SEND_KEYS, SWIPE, SCROLL, WAIT, BACK, LAUNCH_APP }
 enum class AssertType { ELEMENT_EXISTS, ELEMENT_TEXT, ELEMENT_VISIBLE, ELEMENT_ENABLED, SCREEN_CONTAINS }
 
 data class TestAction(

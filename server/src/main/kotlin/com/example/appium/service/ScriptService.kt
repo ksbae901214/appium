@@ -113,6 +113,64 @@ class ScriptService {
         return updated
     }
 
+    fun updateStep(suiteId: String, scenarioId: String, jobId: String, stepId: String, request: CreateStepRequest): TestSuite? {
+        val suite = suites[suiteId] ?: return null
+        val updated = suite.copy(
+            scenarios = suite.scenarios.map { scenario ->
+                if (scenario.id == scenarioId) {
+                    scenario.copy(jobs = scenario.jobs.map { job ->
+                        if (job.id == jobId) {
+                            job.copy(steps = job.steps.map { step ->
+                                if (step.id == stepId) {
+                                    step.copy(
+                                        name = request.name,
+                                        actions = request.actions.map { a ->
+                                            TestAction(type = a.type, target = a.target, value = a.value, description = a.description)
+                                        },
+                                        asserts = request.asserts.map { a ->
+                                            TestAssert(type = a.type, target = a.target, expected = a.expected, description = a.description)
+                                        }
+                                    )
+                                } else {
+                                    step
+                                }
+                            })
+                        } else {
+                            job
+                        }
+                    })
+                } else {
+                    scenario
+                }
+            },
+            updatedAt = Instant.now()
+        )
+        suites[suiteId] = updated
+        return updated
+    }
+
+    fun deleteStep(suiteId: String, scenarioId: String, jobId: String, stepId: String): TestSuite? {
+        val suite = suites[suiteId] ?: return null
+        val updated = suite.copy(
+            scenarios = suite.scenarios.map { scenario ->
+                if (scenario.id == scenarioId) {
+                    scenario.copy(jobs = scenario.jobs.map { job ->
+                        if (job.id == jobId) {
+                            job.copy(steps = job.steps.filter { it.id != stepId })
+                        } else {
+                            job
+                        }
+                    })
+                } else {
+                    scenario
+                }
+            },
+            updatedAt = Instant.now()
+        )
+        suites[suiteId] = updated
+        return updated
+    }
+
     fun deleteAll() {
         suites.clear()
     }

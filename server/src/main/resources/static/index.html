@@ -339,6 +339,7 @@
                 <label>Action Type</label>
                 <select id="step-action-type">
                     <option value="TAP">TAP (터치)</option>
+                    <option value="TAP_COORDINATE">TAP_COORDINATE (좌표 터치)</option>
                     <option value="SEND_KEYS">SEND_KEYS (입력)</option>
                     <option value="SWIPE">SWIPE (스와이프)</option>
                     <option value="WAIT">WAIT (대기)</option>
@@ -379,6 +380,67 @@
             <div class="modal-actions">
                 <button class="btn btn-ghost" onclick="closeModal('modal-step')">취소</button>
                 <button class="btn btn-primary" onclick="addStep()">추가</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Step Modal -->
+    <div class="modal-overlay" id="modal-edit-step">
+        <div class="modal">
+            <h2>Step 수정</h2>
+            <input type="hidden" id="edit-step-suite-id" />
+            <input type="hidden" id="edit-step-scenario-id" />
+            <input type="hidden" id="edit-step-job-id" />
+            <input type="hidden" id="edit-step-id" />
+            <div class="form-group">
+                <label>Step 이름</label>
+                <input id="edit-step-name" />
+            </div>
+            <div class="form-group">
+                <label>Action Type</label>
+                <select id="edit-step-action-type">
+                    <option value="TAP">TAP (터치)</option>
+                    <option value="TAP_COORDINATE">TAP_COORDINATE (좌표 터치)</option>
+                    <option value="SEND_KEYS">SEND_KEYS (입력)</option>
+                    <option value="SWIPE">SWIPE (스와이프)</option>
+                    <option value="WAIT">WAIT (대기)</option>
+                    <option value="BACK">BACK (뒤로가기)</option>
+                    <option value="LAUNCH_APP">LAUNCH_APP (앱 실행)</option>
+                </select>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Target</label>
+                    <input id="edit-step-action-target" />
+                </div>
+                <div class="form-group">
+                    <label>Value</label>
+                    <input id="edit-step-action-value" />
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Assert Type</label>
+                <select id="edit-step-assert-type">
+                    <option value="">없음</option>
+                    <option value="ELEMENT_EXISTS">ELEMENT_EXISTS</option>
+                    <option value="ELEMENT_TEXT">ELEMENT_TEXT</option>
+                    <option value="ELEMENT_VISIBLE">ELEMENT_VISIBLE</option>
+                    <option value="SCREEN_CONTAINS">SCREEN_CONTAINS</option>
+                </select>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Assert Target</label>
+                    <input id="edit-step-assert-target" />
+                </div>
+                <div class="form-group">
+                    <label>Assert Expected</label>
+                    <input id="edit-step-assert-expected" />
+                </div>
+            </div>
+            <div class="modal-actions">
+                <button class="btn btn-ghost" onclick="closeModal('modal-edit-step')">취소</button>
+                <button class="btn btn-primary" onclick="saveEditStep()">수정 완료</button>
             </div>
         </div>
     </div>
@@ -480,8 +542,12 @@
                                                 <div class="tree-item">
                                                     <span class="tree-label">Step:</span> <span class="tree-name">${st.name}</span>
                                                     <span style="color:#64748b;font-size:0.75rem;margin-left:0.5rem">
-                                                        ${st.actions.map(a=>'['+a.type+']').join(' ')}
-                                                        ${st.asserts.map(a=>'✓'+a.type).join(' ')}
+                                                        ${st.actions.map(a=>'['+a.type+(a.target?'→'+a.target:'')+(a.value?'='+a.value:'')+']').join(' ')}
+                                                        ${st.asserts.map(a=>'✓'+a.type+'→'+a.target).join(' ')}
+                                                    </span>
+                                                    <span class="tree-actions">
+                                                        <button class="btn btn-ghost btn-sm" onclick='openEditStepModal("${s.id}","${sc.id}","${j.id}",${JSON.stringify(st)})'>수정</button>
+                                                        <button class="btn btn-danger btn-sm" onclick='deleteStep("${s.id}","${sc.id}","${j.id}","${st.id}")'>삭제</button>
                                                     </span>
                                                 </div>
                                             `).join('')}
@@ -564,6 +630,53 @@
     async function deleteSuite(id) {
         if(!confirm('이 Suite를 삭제하시겠습니까?')) return;
         await fetch(API+`/api/v1/scripts/suites/${id}`, {method:'DELETE'});
+        loadSuites();
+    }
+
+    function openEditStepModal(suiteId, scenarioId, jobId, step) {
+        document.getElementById('edit-step-suite-id').value = suiteId;
+        document.getElementById('edit-step-scenario-id').value = scenarioId;
+        document.getElementById('edit-step-job-id').value = jobId;
+        document.getElementById('edit-step-id').value = step.id;
+        document.getElementById('edit-step-name').value = step.name;
+
+        const action = step.actions && step.actions[0] ? step.actions[0] : {};
+        document.getElementById('edit-step-action-type').value = action.type || 'TAP';
+        document.getElementById('edit-step-action-target').value = action.target || '';
+        document.getElementById('edit-step-action-value').value = action.value || '';
+
+        const assert = step.asserts && step.asserts[0] ? step.asserts[0] : {};
+        document.getElementById('edit-step-assert-type').value = assert.type || '';
+        document.getElementById('edit-step-assert-target').value = assert.target || '';
+        document.getElementById('edit-step-assert-expected').value = assert.expected || '';
+
+        openModal('modal-edit-step');
+    }
+
+    async function saveEditStep() {
+        const suiteId = document.getElementById('edit-step-suite-id').value;
+        const scenarioId = document.getElementById('edit-step-scenario-id').value;
+        const jobId = document.getElementById('edit-step-job-id').value;
+        const stepId = document.getElementById('edit-step-id').value;
+
+        const actions = [{ type: document.getElementById('edit-step-action-type').value, target: document.getElementById('edit-step-action-target').value, value: document.getElementById('edit-step-action-value').value }];
+        const asserts = [];
+        const assertType = document.getElementById('edit-step-assert-type').value;
+        if (assertType) {
+            asserts.push({ type: assertType, target: document.getElementById('edit-step-assert-target').value, expected: document.getElementById('edit-step-assert-expected').value });
+        }
+
+        await fetch(API+`/api/v1/scripts/suites/${suiteId}/scenarios/${scenarioId}/jobs/${jobId}/steps/${stepId}`, {
+            method:'PUT', headers:{'Content-Type':'application/json'},
+            body: JSON.stringify({ name: document.getElementById('edit-step-name').value, actions, asserts })
+        });
+        closeModal('modal-edit-step');
+        loadSuites();
+    }
+
+    async function deleteStep(suiteId, scenarioId, jobId, stepId) {
+        if(!confirm('이 Step을 삭제하시겠습니까?')) return;
+        await fetch(API+`/api/v1/scripts/suites/${suiteId}/scenarios/${scenarioId}/jobs/${jobId}/steps/${stepId}`, {method:'DELETE'});
         loadSuites();
     }
 

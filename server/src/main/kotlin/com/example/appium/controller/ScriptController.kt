@@ -88,4 +88,31 @@ class ScriptController(
                 .body(ErrorResponse(404, "Suite, Scenario, or Job not found"))
         return ResponseEntity.status(HttpStatus.CREATED).body(updated)
     }
+
+    @PutMapping("/suites/{suiteId}/scenarios/{scenarioId}/jobs/{jobId}/steps/{stepId}")
+    fun updateStep(
+        @PathVariable suiteId: String,
+        @PathVariable scenarioId: String,
+        @PathVariable jobId: String,
+        @PathVariable stepId: String,
+        @Valid @RequestBody request: CreateStepRequest
+    ): ResponseEntity<Any> {
+        val updated = scriptService.updateStep(suiteId, scenarioId, jobId, stepId, request)
+            ?: return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(ErrorResponse(404, "Step not found"))
+        return ResponseEntity.ok(updated)
+    }
+
+    @DeleteMapping("/suites/{suiteId}/scenarios/{scenarioId}/jobs/{jobId}/steps/{stepId}")
+    fun deleteStep(
+        @PathVariable suiteId: String,
+        @PathVariable scenarioId: String,
+        @PathVariable jobId: String,
+        @PathVariable stepId: String
+    ): ResponseEntity<Any> {
+        val updated = scriptService.deleteStep(suiteId, scenarioId, jobId, stepId)
+            ?: return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(ErrorResponse(404, "Step not found"))
+        return ResponseEntity.ok(updated)
+    }
 }
