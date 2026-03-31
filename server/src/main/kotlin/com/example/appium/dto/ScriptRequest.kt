@@ -14,7 +14,9 @@ data class CreateTestSuiteRequest(
     val appPackage: String = "",
     val appActivity: String = "",
     val bundleId: String = "",
-    val platform: Platform = Platform.IOS
+    val platform: Platform = Platform.IOS,
+    @field:NotBlank(message = "createdBy is required")
+    val createdBy: String
 )
 
 data class UpdateTestSuiteRequest(
@@ -24,26 +26,39 @@ data class UpdateTestSuiteRequest(
     val appPackage: String? = null,
     val appActivity: String? = null,
     val bundleId: String? = null,
-    val platform: Platform? = null
+    val platform: Platform? = null,
+    val updatedBy: String? = null
 )
 
 data class CreateScenarioRequest(
     @field:NotBlank(message = "Name is required")
     val name: String,
     val description: String = "",
-    val platform: Platform = Platform.IOS
+    val platform: Platform = Platform.IOS,
+    @field:NotBlank(message = "createdBy is required")
+    val createdBy: String
 )
 
 data class CreateJobRequest(
     @field:NotBlank(message = "Name is required")
-    val name: String
+    val name: String,
+    @field:NotBlank(message = "createdBy is required")
+    val createdBy: String
 )
 
 data class CreateStepRequest(
     @field:NotBlank(message = "Name is required")
     val name: String,
+    val stepType: String = "action",
     val actions: List<ActionRequest> = emptyList(),
-    val asserts: List<AssertRequest> = emptyList()
+    val asserts: List<AssertRequest> = emptyList(),
+    val stepAction: String = "",
+    val stepTarget: String = "",
+    val stepValue: String = "",
+    val stepExpected: String = "",
+    val stepDescription: String = "",
+    @field:NotBlank(message = "createdBy is required")
+    val createdBy: String
 )
 
 data class ActionRequest(

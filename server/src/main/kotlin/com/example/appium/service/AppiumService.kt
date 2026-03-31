@@ -59,6 +59,7 @@ class AppiumService {
                 Thread.sleep(action.value.toLongOrNull() ?: 1000)
                 true
             }
+            ActionType.SWIPE -> swipeGesture(sid, action.target)
             ActionType.LAUNCH_APP -> true
             else -> true
         }
@@ -74,6 +75,15 @@ class AppiumService {
             }
             else -> true
         }
+    }
+
+    private fun swipeGesture(sessionId: String, target: String): Boolean {
+        val parts = target.split(",").map { it.trim().toInt() }
+        if (parts.size != 4) return false
+        val (startX, startY, endX, endY) = parts
+        val body = """{"actions":[{"type":"pointer","id":"finger","parameters":{"pointerType":"touch"},"actions":[{"type":"pointerMove","duration":0,"x":$startX,"y":$startY},{"type":"pointerDown","button":0},{"type":"pointerMove","duration":600,"x":$endX,"y":$endY},{"type":"pointerUp","button":0}]}]}"""
+        httpPost("$appiumUrl/session/$sessionId/actions", body)
+        return true
     }
 
     private fun tapCoordinate(sessionId: String, target: String): Boolean {

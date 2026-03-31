@@ -210,7 +210,7 @@
                 <div class="form-row">
                     <div class="form-group">
                         <label>Test Suite</label>
-                        <select id="exec-suite"></select>
+                        <select id="exec-suite" onchange="onSuiteChange()"></select>
                     </div>
                     <div class="form-group">
                         <label>Platform</label>
@@ -230,8 +230,22 @@
                         <input id="exec-os" value="18.0" />
                     </div>
                 </div>
-                <button class="btn btn-success" onclick="runTest()">테스트 실행</button>
+                <div class="form-group">
+                    <label>시나리오 간 대기 시간 (초)</label>
+                    <input id="exec-delay" type="number" value="5" min="0" max="60" style="width:100px" />
+                </div>
             </div>
+
+            <div class="card" style="margin-top:1rem;">
+                <h2>시나리오 목록</h2>
+                <div id="scenario-list" style="margin-bottom:1rem;"></div>
+                <div style="display:flex;gap:0.5rem;align-items:center;">
+                    <button class="btn btn-primary" id="btn-run-all" onclick="runAllScenarios()">전체 연속 실행</button>
+                    <button class="btn btn-danger" id="btn-stop-all" onclick="stopAllTests()" style="display:none;">전체 중단</button>
+                    <span id="exec-progress" style="color:#64748b;font-size:0.85rem;"></span>
+                </div>
+            </div>
+
             <div class="card" style="margin-top:1rem;">
                 <h2>실행 결과</h2>
                 <div id="exec-result"></div>
@@ -681,29 +695,198 @@
     }
 
     // --- Execution ---
+    let execSuitesData = [];
+
     async function loadExecSuites() {
         const data = await fetch(API+'/api/v1/scripts/suites').then(r=>r.json());
+        execSuitesData = data.suites || [];
         const sel = document.getElementById('exec-suite');
-        sel.innerHTML = data.suites.map(s=>`<option value="${s.id}">${s.name} (${s.platform})</option>`).join('');
+        sel.innerHTML = execSuitesData.map(s=>`<option value="${s.id}">${s.name} (${s.platform})</option>`).join('');
+        onSuiteChange();
     }
 
-    async function runTest() {
-        const res = await fetch(API+'/api/v1/execution/run', {
-            method:'POST', headers:{'Content-Type':'application/json'},
-            body: JSON.stringify({
-                suiteId: document.getElementById('exec-suite').value,
-                platform: document.getElementById('exec-platform').value,
-                deviceName: document.getElementById('exec-device').value,
-                osVersion: document.getElementById('exec-os').value
-            })
-        }).then(r=>r.json());
-
-        if (res.resultId) {
-            const result = await fetch(API+`/api/v1/execution/results/${res.resultId}`).then(r=>r.json());
-            document.getElementById('exec-result').innerHTML = renderResult(result);
-        } else {
-            document.getElementById('exec-result').innerHTML = `<div class="empty">실행 실패: ${res.message||'Suite를 먼저 생성하세요'}</div>`;
+    function onSuiteChange() {
+        const suiteId = document.getElementById('exec-suite').value;
+        const suite = execSuitesData.find(s => s.id === suiteId);
+        const container = document.getElementById('scenario-list');
+        if (!suite || suite.scenarios.length === 0) {
+            container.innerHTML = '<div class="empty">시나리오가 없습니다</div>';
+            return;
         }
+        container.innerHTML = suite.scenarios.map((sc, i) => `
+            <div style="display:flex;align-items:center;justify-content:space-between;padding:0.6rem 0.8rem;border-bottom:1px solid #334155;">
+                <div>
+                    <span style="color:#38bdf8;font-weight:600;font-size:0.85rem;">${i+1}.</span>
+                    <span style="color:#f8fafc;font-size:0.9rem;">${sc.name}</span>
+                    <span style="color:#64748b;font-size:0.75rem;margin-left:0.5rem;">${sc.description}</span>
+                    <span style="color:#475569;font-size:0.75rem;margin-left:0.5rem;">(${sc.jobs.reduce((sum,j)=>sum+j.steps.length,0)} steps)</span>
+                </div>
+                <div style="display:flex;gap:0.3rem;align-items:center;">
+                    <span class="exec-scenario-status" id="status-${sc.id}" style="font-size:0.75rem;color:#64748b;margin-right:0.5rem;"></span>
+                    <button class="btn btn-success btn-sm" id="btn-sc-${sc.id}" onclick="runSingleScenario('${suite.id}','${sc.id}','${sc.name}')">실행</button>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    let currentResultId = null;
+    let pollTimer = null;
+    let isRunningAll = false;
+    let stopRequested = false;
+
+    async function runSingleScenario(suiteId, scenarioId, scenarioName) {
+        const btnId = 'btn-sc-' + scenarioId;
+        document.getElementById(btnId).disabled = true;
+        document.getElementById(btnId).textContent = '실행 중...';
+        const statusEl = document.getElementById('status-' + scenarioId);
+        statusEl.innerHTML = '<span style="color:#7dd3fc">실행 중...</span>';
+
+        const resultId = await executeScenario(suiteId, scenarioId);
+        if (!resultId) {
+            document.getElementById(btnId).disabled = false;
+            document.getElementById(btnId).textContent = '실행';
+            statusEl.innerHTML = '<span style="color:#fca5a5">실행 실패</span>';
+            return;
+        }
+
+        currentResultId = resultId;
+        await pollUntilDone(resultId);
+
+        document.getElementById(btnId).disabled = false;
+        document.getElementById(btnId).textContent = '실행';
+        currentResultId = null;
+    }
+
+    async function executeScenario(suiteId, scenarioId) {
+        try {
+            const res = await fetch(API+'/api/v1/execution/run', {
+                method:'POST', headers:{'Content-Type':'application/json'},
+                body: JSON.stringify({
+                    suiteId,
+                    scenarioId,
+                    platform: document.getElementById('exec-platform').value,
+                    deviceName: document.getElementById('exec-device').value,
+                    osVersion: document.getElementById('exec-os').value
+                })
+            }).then(r=>r.json());
+            return res.resultId || null;
+        } catch(e) {
+            return null;
+        }
+    }
+
+    async function pollUntilDone(resultId) {
+        return new Promise(resolve => {
+            async function poll() {
+                try {
+                    const result = await fetch(API+`/api/v1/execution/results/${resultId}`).then(r=>r.json());
+                    updateExecResult(result);
+                    updateScenarioStatus(result);
+                    if (result.status === 'RUNNING') {
+                        pollTimer = setTimeout(poll, 1000);
+                    } else {
+                        pollTimer = null;
+                        resolve(result);
+                    }
+                } catch(e) {
+                    resolve(null);
+                }
+            }
+            poll();
+        });
+    }
+
+    function updateExecResult(result) {
+        const container = document.getElementById('exec-result');
+        const existing = document.getElementById('result-' + result.id);
+        const html = renderResult(result);
+        if (existing) {
+            existing.outerHTML = `<div id="result-${result.id}">${html}</div>`;
+        } else {
+            container.insertAdjacentHTML('afterbegin', `<div id="result-${result.id}">${html}</div>`);
+        }
+    }
+
+    function updateScenarioStatus(result) {
+        const statusEl = document.getElementById('status-' + result.scenarioId);
+        if (!statusEl) return;
+        if (result.status === 'RUNNING') {
+            statusEl.innerHTML = `<span style="color:#7dd3fc">${result.passedSteps}/${result.totalSteps}</span>`;
+        } else if (result.status === 'PASSED') {
+            statusEl.innerHTML = '<span style="color:#6ee7b7">PASSED</span>';
+        } else if (result.status === 'FAILED') {
+            statusEl.innerHTML = '<span style="color:#fca5a5">FAILED</span>';
+        } else if (result.status === 'STOPPED') {
+            statusEl.innerHTML = '<span style="color:#fcd34d">STOPPED</span>';
+        } else {
+            statusEl.innerHTML = `<span style="color:#fca5a5">${result.status}</span>`;
+        }
+    }
+
+    async function runAllScenarios() {
+        const suiteId = document.getElementById('exec-suite').value;
+        const suite = execSuitesData.find(s => s.id === suiteId);
+        if (!suite || suite.scenarios.length === 0) return;
+
+        const delaySec = parseInt(document.getElementById('exec-delay').value) || 5;
+        isRunningAll = true;
+        stopRequested = false;
+
+        document.getElementById('btn-run-all').style.display = 'none';
+        document.getElementById('btn-stop-all').style.display = 'inline-block';
+        document.getElementById('exec-result').innerHTML = '';
+        document.querySelectorAll('.exec-scenario-status').forEach(el => el.innerHTML = '');
+        document.querySelectorAll('[id^="btn-sc-"]').forEach(btn => btn.disabled = true);
+
+        const total = suite.scenarios.length;
+
+        for (let i = 0; i < total; i++) {
+            if (stopRequested) break;
+
+            const sc = suite.scenarios[i];
+            const progress = `${i+1}/${total} 실행 중: ${sc.name}`;
+            document.getElementById('exec-progress').textContent = progress;
+
+            const statusEl = document.getElementById('status-' + sc.id);
+            if (statusEl) statusEl.innerHTML = '<span style="color:#7dd3fc">실행 중...</span>';
+
+            const resultId = await executeScenario(suiteId, sc.id);
+            if (!resultId) {
+                if (statusEl) statusEl.innerHTML = '<span style="color:#fca5a5">실행 실패</span>';
+                continue;
+            }
+
+            currentResultId = resultId;
+            await pollUntilDone(resultId);
+            currentResultId = null;
+
+            if (stopRequested) break;
+
+            if (i < total - 1) {
+                document.getElementById('exec-progress').textContent = `${sc.name} 완료. ${delaySec}초 대기 후 다음 시나리오...`;
+                await new Promise(resolve => setTimeout(resolve, delaySec * 1000));
+            }
+        }
+
+        document.getElementById('exec-progress').textContent = stopRequested ? '전체 실행 중단됨' : '전체 실행 완료';
+        isRunningAll = false;
+        document.getElementById('btn-run-all').style.display = 'inline-block';
+        document.getElementById('btn-stop-all').style.display = 'none';
+        document.querySelectorAll('[id^="btn-sc-"]').forEach(btn => btn.disabled = false);
+    }
+
+    async function stopAllTests() {
+        stopRequested = true;
+        document.getElementById('btn-stop-all').textContent = '중단 중...';
+        document.getElementById('btn-stop-all').disabled = true;
+
+        if (currentResultId) {
+            await fetch(API+`/api/v1/execution/stop/${currentResultId}`, {method:'POST'});
+        }
+        if (pollTimer) { clearTimeout(pollTimer); pollTimer = null; }
+
+        document.getElementById('btn-stop-all').textContent = '전체 중단';
+        document.getElementById('btn-stop-all').disabled = false;
     }
 
     function renderResult(r) {

@@ -1,177 +1,232 @@
 package com.example.appium.service
 
 import com.example.appium.dto.*
+import com.example.appium.entity.*
 import com.example.appium.model.*
+import com.example.appium.repository.*
+import com.example.appium.util.IdGenerator
 import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
 import java.time.Instant
-import java.util.concurrent.ConcurrentHashMap
 
 @Service
-class ScriptService {
+class ScriptService(
+    private val suiteRepository: SuiteRepository,
+    private val scenarioRepository: ScenarioRepository,
+    private val jobRepository: JobRepository,
+    private val stepRepository: StepRepository,
+    private val idGenerator: IdGenerator
+) {
 
-    private val suites = ConcurrentHashMap<String, TestSuite>()
-
+    @Transactional(readOnly = true)
     fun findAllSuites(): List<TestSuite> =
-        suites.values.sortedByDescending { it.createdAt }
+        suiteRepository.findAllByOrderByCreatedAtDesc().map { it.toModel() }
 
+    @Transactional(readOnly = true)
     fun findSuiteById(id: String): TestSuite? =
-        suites[id]
+        suiteRepository.findById(id).orElse(null)?.toModel()
 
+    @Transactional
     fun createSuite(request: CreateTestSuiteRequest): TestSuite {
-        val suite = TestSuite(
-            name = request.name,
+        val entity = SuiteEntity(
+            suId = idGenerator.nextSuiteId(),
+            suName = request.name,
             description = request.description,
             appPackage = request.appPackage,
             appActivity = request.appActivity,
             bundleId = request.bundleId,
-            platform = request.platform
+            platform = request.platform.name,
+            createdBy = request.createdBy
         )
-        suites[suite.id] = suite
-        return suite
+        return suiteRepository.save(entity).toModel()
     }
 
+    @Transactional
     fun updateSuite(id: String, request: UpdateTestSuiteRequest): TestSuite? {
-        val existing = suites[id] ?: return null
-        val updated = existing.copy(
-            name = request.name ?: existing.name,
-            description = request.description ?: existing.description,
-            appPackage = request.appPackage ?: existing.appPackage,
-            appActivity = request.appActivity ?: existing.appActivity,
-            bundleId = request.bundleId ?: existing.bundleId,
-            platform = request.platform ?: existing.platform,
-            updatedAt = Instant.now()
-        )
-        suites[id] = updated
-        return updated
+        val entity = suiteRepository.findById(id).orElse(null) ?: return null
+        request.name?.let { entity.suName = it }
+        request.description?.let { entity.description = it }
+        request.appPackage?.let { entity.appPackage = it }
+        request.appActivity?.let { entity.appActivity = it }
+        request.bundleId?.let { entity.bundleId = it }
+        request.platform?.let { entity.platform = it.name }
+        entity.updatedAt = Instant.now()
+        entity.updatedBy = request.updatedBy
+        return suiteRepository.save(entity).toModel()
     }
 
-    fun deleteSuite(id: String): Boolean =
-        suites.remove(id) != null
+    @Transactional
+    fun deleteSuite(id: String): Boolean {
+        if (!suiteRepository.existsById(id)) return false
+        suiteRepository.deleteById(id)
+        return true
+    }
 
+    @Transactional
     fun addScenario(suiteId: String, request: CreateScenarioRequest): TestSuite? {
-        val suite = suites[suiteId] ?: return null
-        val scenario = TestScenario(
-            name = request.name,
+        val suite = suiteRepository.findById(suiteId).orElse(null) ?: return null
+        val scenario = ScenarioEntity(
+            scId = idGenerator.nextScenarioId(),
+            scName = request.name,
             description = request.description,
-            platform = request.platform,
-            order = suite.scenarios.size
+            platform = request.platform.name,
+            sortOrder = suite.scenarios.size,
+            suite = suite,
+            createdBy = request.createdBy
         )
-        val updated = suite.copy(
-            scenarios = suite.scenarios + scenario,
-            updatedAt = Instant.now()
-        )
-        suites[suiteId] = updated
-        return updated
+        suite.scenarios.add(scenario)
+        suite.updatedAt = Instant.now()
+        return suiteRepository.save(suite).toModel()
     }
 
+    @Transactional
     fun addJob(suiteId: String, scenarioId: String, request: CreateJobRequest): TestSuite? {
-        val suite = suites[suiteId] ?: return null
-        val updated = suite.copy(
-            scenarios = suite.scenarios.map { scenario ->
-                if (scenario.id == scenarioId) {
-                    val job = TestJob(name = request.name, order = scenario.jobs.size)
-                    scenario.copy(jobs = scenario.jobs + job)
-                } else {
-                    scenario
-                }
-            },
-            updatedAt = Instant.now()
+        val suite = suiteRepository.findById(suiteId).orElse(null) ?: return null
+        val scenario = suite.scenarios.find { it.scId == scenarioId } ?: return null
+        val job = JobEntity(
+            jobId = idGenerator.nextJobId(),
+            jobName = request.name,
+            sortOrder = scenario.jobs.size,
+            scenario = scenario,
+            createdBy = request.createdBy
         )
-        suites[suiteId] = updated
-        return updated
+        scenario.jobs.add(job)
+        suite.updatedAt = Instant.now()
+        return suiteRepository.save(suite).toModel()
     }
 
+    @Transactional
     fun addStep(suiteId: String, scenarioId: String, jobId: String, request: CreateStepRequest): TestSuite? {
-        val suite = suites[suiteId] ?: return null
-        val updated = suite.copy(
-            scenarios = suite.scenarios.map { scenario ->
-                if (scenario.id == scenarioId) {
-                    scenario.copy(jobs = scenario.jobs.map { job ->
-                        if (job.id == jobId) {
-                            val step = TestStep(
-                                name = request.name,
-                                order = job.steps.size,
-                                actions = request.actions.map { a ->
-                                    TestAction(type = a.type, target = a.target, value = a.value, description = a.description)
-                                },
-                                asserts = request.asserts.map { a ->
-                                    TestAssert(type = a.type, target = a.target, expected = a.expected, description = a.description)
-                                }
-                            )
-                            job.copy(steps = job.steps + step)
-                        } else {
-                            job
-                        }
-                    })
-                } else {
-                    scenario
-                }
-            },
-            updatedAt = Instant.now()
+        val suite = suiteRepository.findById(suiteId).orElse(null) ?: return null
+        val scenario = suite.scenarios.find { it.scId == scenarioId } ?: return null
+        val job = scenario.jobs.find { it.jobId == jobId } ?: return null
+
+        val stepType = request.stepType.ifEmpty { "action" }
+        val stepAction = request.stepAction.ifEmpty {
+            request.actions.firstOrNull()?.let { "${it.type}" } ?: ""
+        }
+        val stepTarget = request.stepTarget.ifEmpty {
+            request.actions.firstOrNull()?.target
+                ?: request.asserts.firstOrNull()?.target
+                ?: ""
+        }
+        val stepValue = request.stepValue.ifEmpty {
+            request.actions.firstOrNull()?.value ?: ""
+        }
+        val stepExpected = request.stepExpected.ifEmpty {
+            request.asserts.firstOrNull()?.expected ?: ""
+        }
+
+        val step = StepEntity(
+            stepId = idGenerator.nextStepId(),
+            stepName = request.name,
+            stepType = stepType,
+            stepAction = stepAction,
+            stepTarget = stepTarget,
+            stepValue = stepValue,
+            stepExpected = stepExpected,
+            stepDescription = request.stepDescription,
+            sortOrder = job.steps.size,
+            job = job,
+            createdBy = request.createdBy
         )
-        suites[suiteId] = updated
-        return updated
+        job.steps.add(step)
+        suite.updatedAt = Instant.now()
+        return suiteRepository.save(suite).toModel()
     }
 
-    fun updateStep(suiteId: String, scenarioId: String, jobId: String, stepId: String, request: CreateStepRequest): TestSuite? {
-        val suite = suites[suiteId] ?: return null
-        val updated = suite.copy(
-            scenarios = suite.scenarios.map { scenario ->
-                if (scenario.id == scenarioId) {
-                    scenario.copy(jobs = scenario.jobs.map { job ->
-                        if (job.id == jobId) {
-                            job.copy(steps = job.steps.map { step ->
-                                if (step.id == stepId) {
-                                    step.copy(
-                                        name = request.name,
-                                        actions = request.actions.map { a ->
-                                            TestAction(type = a.type, target = a.target, value = a.value, description = a.description)
-                                        },
-                                        asserts = request.asserts.map { a ->
-                                            TestAssert(type = a.type, target = a.target, expected = a.expected, description = a.description)
-                                        }
-                                    )
-                                } else {
-                                    step
-                                }
-                            })
-                        } else {
-                            job
-                        }
-                    })
-                } else {
-                    scenario
-                }
-            },
-            updatedAt = Instant.now()
-        )
-        suites[suiteId] = updated
-        return updated
+    @Transactional
+    fun updateStep(
+        suiteId: String, scenarioId: String, jobId: String, stepId: String,
+        request: CreateStepRequest
+    ): TestSuite? {
+        val suite = suiteRepository.findById(suiteId).orElse(null) ?: return null
+        val scenario = suite.scenarios.find { it.scId == scenarioId } ?: return null
+        val job = scenario.jobs.find { it.jobId == jobId } ?: return null
+        val step = job.steps.find { it.stepId == stepId } ?: return null
+
+        step.stepName = request.name
+        step.stepType = request.stepType.ifEmpty { step.stepType }
+        step.stepAction = request.stepAction.ifEmpty {
+            request.actions.firstOrNull()?.let { "${it.type}" } ?: step.stepAction
+        }
+        step.stepTarget = request.stepTarget.ifEmpty {
+            request.actions.firstOrNull()?.target
+                ?: request.asserts.firstOrNull()?.target
+                ?: step.stepTarget
+        }
+        step.stepValue = request.stepValue.ifEmpty {
+            request.actions.firstOrNull()?.value ?: step.stepValue
+        }
+        step.stepExpected = request.stepExpected.ifEmpty {
+            request.asserts.firstOrNull()?.expected ?: step.stepExpected
+        }
+        step.stepDescription = request.stepDescription
+        step.updatedAt = Instant.now()
+        step.updatedBy = request.createdBy
+
+        suite.updatedAt = Instant.now()
+        return suiteRepository.save(suite).toModel()
     }
 
+    @Transactional
     fun deleteStep(suiteId: String, scenarioId: String, jobId: String, stepId: String): TestSuite? {
-        val suite = suites[suiteId] ?: return null
-        val updated = suite.copy(
-            scenarios = suite.scenarios.map { scenario ->
-                if (scenario.id == scenarioId) {
-                    scenario.copy(jobs = scenario.jobs.map { job ->
-                        if (job.id == jobId) {
-                            job.copy(steps = job.steps.filter { it.id != stepId })
-                        } else {
-                            job
-                        }
-                    })
-                } else {
-                    scenario
-                }
-            },
-            updatedAt = Instant.now()
-        )
-        suites[suiteId] = updated
-        return updated
-    }
-
-    fun deleteAll() {
-        suites.clear()
+        val suite = suiteRepository.findById(suiteId).orElse(null) ?: return null
+        val scenario = suite.scenarios.find { it.scId == scenarioId } ?: return null
+        val job = scenario.jobs.find { it.jobId == jobId } ?: return null
+        val removed = job.steps.removeIf { it.stepId == stepId }
+        if (!removed) return null
+        suite.updatedAt = Instant.now()
+        return suiteRepository.save(suite).toModel()
     }
 }
+
+// Entity → Model 변환 확장함수
+fun SuiteEntity.toModel(): TestSuite = TestSuite(
+    id = suId,
+    name = suName,
+    description = description,
+    appPackage = appPackage,
+    appActivity = appActivity,
+    bundleId = bundleId,
+    platform = try { Platform.valueOf(platform) } catch (_: Exception) { Platform.IOS },
+    scenarios = scenarios.map { it.toModel() },
+    createdAt = createdAt,
+    updatedAt = updatedAt,
+    createdBy = createdBy,
+    updatedBy = updatedBy
+)
+
+fun ScenarioEntity.toModel(): TestScenario = TestScenario(
+    id = scId,
+    name = scName,
+    description = description,
+    platform = try { Platform.valueOf(platform) } catch (_: Exception) { Platform.IOS },
+    order = sortOrder,
+    jobs = jobs.map { it.toModel() },
+    createdBy = createdBy,
+    updatedBy = updatedBy
+)
+
+fun JobEntity.toModel(): TestJob = TestJob(
+    id = jobId,
+    name = jobName,
+    order = sortOrder,
+    steps = steps.map { it.toModel() },
+    createdBy = createdBy,
+    updatedBy = updatedBy
+)
+
+fun StepEntity.toModel(): TestStep = TestStep(
+    id = stepId,
+    name = stepName,
+    stepType = stepType,
+    order = sortOrder,
+    stepAction = stepAction,
+    stepTarget = stepTarget,
+    stepValue = stepValue,
+    stepExpected = stepExpected,
+    stepDescription = stepDescription,
+    createdBy = createdBy,
+    updatedBy = updatedBy
+)

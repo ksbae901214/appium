@@ -18,7 +18,8 @@ data class ExecuteRequest(
     val scenarioId: String? = null,
     val deviceName: String = "",
     val osVersion: String = "",
-    val platform: String = "IOS"
+    val platform: String = "IOS",
+    val executedBy: String = ""
 )
 
 data class ExecuteResponse(
