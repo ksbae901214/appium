@@ -27,6 +27,13 @@
 - 웹 UI에서 execution API는 CONTROL_API(9119) 호출
 - 실행 스크립트: start-management.sh, start-control.sh, start-all.sh
 
+### Phase 3.5: 시나리오 확장 + 문서화 (완료)
+- 결제 시나리오 4개: 리더기(1K), 리더기(54K 서명), 현금영수증(1K), 카메라결제(1K)
+- 영수증 시나리오 2개: SMS 재발행, 이메일 재발행
+- 현금영수증 고객구분번호 수동 입력(8초 대기)으로 변경
+- 개발 현황 문서 작성: `docs/development-status.md`
+- GitHub 레포 등록: ksbae901214/appium (private)
+
 ## 풀테스트 결과: 19/19 PASS (2026-03-27)
 - 서버 기동, Flyway, Suite CRUD, Scenario/Job/Step 계층, CASCADE DELETE 등 전항목 통과
 
