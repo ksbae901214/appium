@@ -4,5 +4,5 @@ import com.example.appium.common.entity.JobEntity
 import org.springframework.data.jpa.repository.JpaRepository
 
 interface JobRepository : JpaRepository<JobEntity, String> {
-    fun findByScIdOrderBySortOrder(scId: String): List<JobEntity>
+    fun findByScId(scId: String): List<JobEntity>
 }

@@ -7,35 +7,24 @@ import java.time.Instant
 @Table(name = "AT_JOB_INFO")
 class JobEntity(
     @Id
-    @Column(name = "JOB_ID")
+    @Column(name = "JOB_ID", length = 30)
     val jobId: String,
 
-    @Column(name = "JOB_NAME", nullable = false)
-    var jobName: String,
+    @Column(name = "JOB_NAME", length = 50)
+    var jobName: String? = null,
 
-    @Column(name = "SORT_ORDER")
-    var sortOrder: Int = 0,
+    @Column(name = "SC_ID", nullable = false, length = 30)
+    var scId: String,
 
-    @Column(name = "SC_ID", insertable = false, updatable = false)
-    val scId: String? = null,
-
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "SC_ID", nullable = false)
-    var scenario: ScenarioEntity? = null,
+    @Column(name = "CREATED_BY", length = 8)
+    var createdBy: String? = null,
 
     @Column(name = "CREATED_AT")
-    val createdAt: Instant = Instant.now(),
+    var createdAt: Instant? = Instant.now(),
 
-    @Column(name = "UPDATED_AT")
-    var updatedAt: Instant = Instant.now(),
-
-    @Column(name = "CREATED_BY", nullable = false)
-    val createdBy: String,
-
-    @Column(name = "UPDATED_BY")
+    @Column(name = "UPDATED_BY", length = 8)
     var updatedBy: String? = null,
 
-    @OneToMany(mappedBy = "job", cascade = [CascadeType.ALL], orphanRemoval = true, fetch = FetchType.LAZY)
-    @OrderBy("sortOrder ASC")
-    val steps: MutableList<StepEntity> = mutableListOf()
+    @Column(name = "UPDATED_AT")
+    var updatedAt: Instant? = null
 )

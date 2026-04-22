@@ -7,41 +7,34 @@ import java.time.Instant
 @Table(name = "AT_SC_INFO")
 class ScenarioEntity(
     @Id
-    @Column(name = "SC_ID")
+    @Column(name = "SC_ID", length = 30)
     val scId: String,
 
-    @Column(name = "SC_NAME", nullable = false)
-    var scName: String,
+    @Column(name = "SC_NAME", length = 50)
+    var scName: String? = null,
 
-    @Column(name = "DESCRIPTION")
-    var description: String = "",
+    @Column(name = "APP_ID", nullable = false, length = 20)
+    var appId: String,
 
-    @Column(name = "PLATFORM")
-    var platform: String = "IOS",
+    @Column(name = "DEVICE_ID", nullable = false, length = 10)
+    var deviceId: String,
 
-    @Column(name = "SORT_ORDER")
-    var sortOrder: Int = 0,
+    // 0: android, 1: iOS
+    @Column(name = "OS_TYPE")
+    var osType: Int? = null,
 
-    @Column(name = "SU_ID", insertable = false, updatable = false)
-    val suId: String? = null,
+    @Column(name = "APP_ACTIVITY", length = 30)
+    var appActivity: String? = null,
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "SU_ID", nullable = false)
-    var suite: SuiteEntity? = null,
+    @Column(name = "CREATED_BY", length = 8)
+    var createdBy: String? = null,
 
     @Column(name = "CREATED_AT")
-    val createdAt: Instant = Instant.now(),
+    var createdAt: Instant? = Instant.now(),
 
-    @Column(name = "UPDATED_AT")
-    var updatedAt: Instant = Instant.now(),
-
-    @Column(name = "CREATED_BY", nullable = false)
-    val createdBy: String,
-
-    @Column(name = "UPDATED_BY")
+    @Column(name = "UPDATED_BY", length = 8)
     var updatedBy: String? = null,
 
-    @OneToMany(mappedBy = "scenario", cascade = [CascadeType.ALL], orphanRemoval = true, fetch = FetchType.LAZY)
-    @OrderBy("sortOrder ASC")
-    val jobs: MutableList<JobEntity> = mutableListOf()
+    @Column(name = "UPDATED_AT")
+    var updatedAt: Instant? = null
 )
