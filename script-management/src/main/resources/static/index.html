@@ -1,928 +1,371 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>APP 테스트 자동화 서비스</title>
-    <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-            background: #0f172a; color: #e2e8f0; min-height: 100vh;
-        }
-        .header {
-            background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
-            border-bottom: 1px solid #334155; padding: 1rem 2rem;
-            display: flex; align-items: center; justify-content: space-between;
-        }
-        .header h1 { font-size: 1.3rem; font-weight: 700; color: #f8fafc; }
-        .header h1 span { color: #38bdf8; }
-        .header-right { display: flex; align-items: center; gap: 1rem; }
-        .status-badge {
-            display: flex; align-items: center; gap: 0.5rem;
-            background: #065f46; color: #6ee7b7; padding: 0.3rem 0.8rem;
-            border-radius: 9999px; font-size: 0.8rem; font-weight: 600;
-        }
-        .status-dot { width: 8px; height: 8px; background: #34d399; border-radius: 50%; animation: pulse 2s ease-in-out infinite; }
-        @keyframes pulse { 0%,100% { opacity:1; } 50% { opacity:0.4; } }
-
-        .nav {
-            display: flex; background: #1e293b; border-bottom: 1px solid #334155;
-            padding: 0 2rem; gap: 0;
-        }
-        .nav-btn {
-            background: none; border: none; color: #94a3b8; padding: 0.8rem 1.5rem;
-            cursor: pointer; font-size: 0.9rem; font-weight: 500;
-            border-bottom: 2px solid transparent; transition: all 0.2s;
-        }
-        .nav-btn:hover { color: #e2e8f0; }
-        .nav-btn.active { color: #38bdf8; border-bottom-color: #38bdf8; }
-
-        .main { padding: 1.5rem 2rem; max-width: 1400px; margin: 0 auto; }
-        .page { display: none; }
-        .page.active { display: block; }
-
-        .card {
-            background: #1e293b; border: 1px solid #334155;
-            border-radius: 12px; padding: 1.5rem; margin-bottom: 1rem;
-        }
-        .card h2 { font-size: 1rem; color: #94a3b8; margin-bottom: 1rem; font-weight: 600; }
-        .card h3 { font-size: 0.9rem; color: #64748b; margin: 1rem 0 0.5rem; }
-
-        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
-        .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1rem; }
-        @media (max-width: 900px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
-
-        .stat-card {
-            background: #1e293b; border: 1px solid #334155; border-radius: 10px;
-            padding: 1.2rem; text-align: center;
-        }
-        .stat-value { font-size: 2rem; font-weight: 700; color: #f8fafc; }
-        .stat-label { font-size: 0.8rem; color: #64748b; margin-top: 0.3rem; }
-
-        .btn {
-            padding: 0.5rem 1rem; border-radius: 8px; border: none;
-            cursor: pointer; font-size: 0.85rem; font-weight: 600; transition: all 0.2s;
-        }
-        .btn-primary { background: #2563eb; color: #fff; }
-        .btn-primary:hover { background: #1d4ed8; }
-        .btn-success { background: #059669; color: #fff; }
-        .btn-success:hover { background: #047857; }
-        .btn-danger { background: #dc2626; color: #fff; }
-        .btn-danger:hover { background: #b91c1c; }
-        .btn-ghost { background: transparent; color: #94a3b8; border: 1px solid #334155; }
-        .btn-ghost:hover { background: #334155; color: #e2e8f0; }
-        .btn-sm { padding: 0.3rem 0.6rem; font-size: 0.75rem; }
-
-        .form-group { margin-bottom: 1rem; }
-        .form-group label { display: block; font-size: 0.8rem; color: #94a3b8; margin-bottom: 0.3rem; }
-        .form-group input, .form-group select, .form-group textarea {
-            width: 100%; padding: 0.5rem 0.8rem; background: #0f172a; border: 1px solid #334155;
-            border-radius: 6px; color: #e2e8f0; font-size: 0.85rem;
-        }
-        .form-group input:focus, .form-group select:focus { outline: none; border-color: #38bdf8; }
-        .form-row { display: flex; gap: 1rem; }
-        .form-row .form-group { flex: 1; }
-
-        .table { width: 100%; border-collapse: collapse; }
-        .table th { text-align: left; padding: 0.6rem 0.8rem; border-bottom: 1px solid #334155; color: #64748b; font-size: 0.75rem; text-transform: uppercase; }
-        .table td { padding: 0.6rem 0.8rem; border-bottom: 1px solid #1e293b; font-size: 0.85rem; }
-        .table tr:hover td { background: #1e293b; }
-
-        .badge {
-            display: inline-block; padding: 0.15rem 0.5rem; border-radius: 4px;
-            font-size: 0.7rem; font-weight: 700; text-transform: uppercase;
-        }
-        .badge-ios { background: #312e81; color: #a5b4fc; }
-        .badge-android { background: #064e3b; color: #6ee7b7; }
-        .badge-passed { background: #065f46; color: #6ee7b7; }
-        .badge-failed { background: #7f1d1d; color: #fca5a5; }
-        .badge-running { background: #1e3a5f; color: #7dd3fc; }
-        .badge-pending { background: #3f3f46; color: #a1a1aa; }
-        .badge-stopped { background: #713f12; color: #fcd34d; }
-        .badge-error { background: #7f1d1d; color: #fca5a5; }
-
-        .empty { text-align: center; padding: 3rem; color: #475569; }
-        .empty-icon { font-size: 2rem; margin-bottom: 0.5rem; }
-
-        .modal-overlay {
-            position: fixed; top: 0; left: 0; right: 0; bottom: 0;
-            background: rgba(0,0,0,0.6); display: none; justify-content: center;
-            align-items: center; z-index: 100;
-        }
-        .modal-overlay.visible { display: flex; }
-        .modal {
-            background: #1e293b; border: 1px solid #334155; border-radius: 12px;
-            padding: 1.5rem; width: 90%; max-width: 600px; max-height: 80vh; overflow-y: auto;
-        }
-        .modal h2 { margin-bottom: 1rem; font-size: 1.1rem; }
-        .modal-actions { display: flex; gap: 0.5rem; justify-content: flex-end; margin-top: 1.5rem; }
-
-        .tree { padding-left: 1.5rem; }
-        .tree-item { padding: 0.4rem 0; border-left: 2px solid #334155; padding-left: 1rem; margin-left: 0.5rem; }
-        .tree-label { font-weight: 600; color: #94a3b8; font-size: 0.8rem; }
-        .tree-name { color: #e2e8f0; }
-        .tree-actions { display: inline-flex; gap: 0.3rem; margin-left: 0.5rem; }
-
-        .result-detail { margin-top: 1rem; }
-        .step-row { display: flex; align-items: center; gap: 0.8rem; padding: 0.5rem 0; border-bottom: 1px solid #1e293b; }
-        .step-name { flex: 1; }
-        .step-duration { color: #64748b; font-size: 0.8rem; }
-
-        .footer {
-            text-align: center; padding: 1.5rem; color: #475569;
-            font-size: 0.75rem; border-top: 1px solid #1e293b; margin-top: 2rem;
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>APP 테스트 자동화 (v0.5)</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; background:#0f172a; color:#e2e8f0; }
+  header { padding:1rem 2rem; background:#1e293b; border-bottom:1px solid #334155; display:flex; justify-content:space-between; align-items:center; }
+  header h1 { font-size:1.1rem; } header h1 span { color:#38bdf8; }
+  nav { display:flex; background:#1e293b; border-bottom:1px solid #334155; overflow-x:auto; }
+  nav button { background:none; border:none; color:#94a3b8; padding:0.8rem 1.5rem; cursor:pointer; font-size:0.9rem; border-bottom:2px solid transparent; white-space:nowrap; }
+  nav button.active { color:#38bdf8; border-bottom-color:#38bdf8; }
+  main { padding:1.5rem 2rem; }
+  .tab { display:none; } .tab.active { display:block; }
+  h2 { font-size:1rem; margin-bottom:0.8rem; color:#f8fafc; }
+  .card { background:#1e293b; border:1px solid #334155; border-radius:6px; padding:1rem; margin-bottom:1rem; }
+  form { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:0.5rem; margin-bottom:0.8rem; }
+  input, select, textarea { width:100%; background:#0f172a; border:1px solid #334155; color:#e2e8f0; padding:0.4rem 0.6rem; border-radius:4px; font-size:0.85rem; }
+  input:focus, select:focus, textarea:focus { outline:none; border-color:#38bdf8; }
+  button.primary { background:#0284c7; color:#fff; border:none; padding:0.4rem 1rem; border-radius:4px; cursor:pointer; font-size:0.85rem; grid-column:span 2; }
+  button.primary:hover { background:#0369a1; }
+  button.danger { background:#dc2626; color:#fff; border:none; padding:0.2rem 0.6rem; border-radius:3px; cursor:pointer; font-size:0.75rem; }
+  table { width:100%; border-collapse:collapse; font-size:0.85rem; }
+  th, td { padding:0.5rem; border-bottom:1px solid #334155; text-align:left; }
+  th { color:#94a3b8; font-weight:600; font-size:0.75rem; text-transform:uppercase; }
+  td.actions { width:80px; text-align:right; }
+  .badge { display:inline-block; padding:0.15rem 0.5rem; border-radius:10px; font-size:0.7rem; font-weight:600; }
+  .b-init { background:#475569; color:#e2e8f0; }
+  .b-testing { background:#0369a1; color:#e0f2fe; }
+  .b-done-s { background:#065f46; color:#6ee7b7; }
+  .b-done-f { background:#991b1b; color:#fecaca; }
+  details { margin:0.3rem 0; }
+  summary { cursor:pointer; padding:0.3rem; color:#38bdf8; font-size:0.85rem; }
+  .tree { padding-left:1.2rem; }
+  .muted { color:#94a3b8; font-size:0.75rem; }
+</style>
 </head>
 <body>
-    <div class="header">
-        <h1><span>NICE</span> APP 테스트 자동화</h1>
-        <div class="header-right">
-            <div class="status-badge"><div class="status-dot"></div> Server Running</div>
-        </div>
+
+<header>
+  <h1><span>[v0.5]</span> APP 테스트 자동화 관리</h1>
+  <div class="muted">관리서버 :9109 · 제어서버 :9119</div>
+</header>
+
+<nav>
+  <button class="active" data-tab="dashboard">대시보드</button>
+  <button data-tab="users">사용자</button>
+  <button data-tab="apps">앱</button>
+  <button data-tab="devices">기기</button>
+  <button data-tab="locators">로케이터</button>
+  <button data-tab="scenarios">시나리오</button>
+  <button data-tab="plans">플랜 그룹</button>
+</nav>
+
+<main>
+  <!-- 대시보드 -->
+  <section class="tab active" id="dashboard">
+    <h2>실행 플랜 상태</h2>
+    <div class="card"><table id="plans-table"><thead><tr>
+      <th>PLAN_ID</th><th>GROUP</th><th>SC</th><th>JOB</th><th>DEVICE</th><th>STATUS</th><th>RESULT</th><th>시작</th><th>종료</th>
+    </tr></thead><tbody></tbody></table></div>
+  </section>
+
+  <!-- 사용자 -->
+  <section class="tab" id="users">
+    <h2>사용자 관리</h2>
+    <div class="card">
+      <form id="user-form">
+        <input name="userName" placeholder="사용자명" required>
+        <input name="userKey" placeholder="USER_KEY(8자)" maxlength="8" required>
+        <input name="createdBy" placeholder="생성자">
+        <button type="submit" class="primary">추가</button>
+      </form>
+      <table id="users-table"><thead><tr>
+        <th>USER_ID</th><th>이름</th><th>USER_KEY</th><th>AUTH_TOKEN</th><th>USE</th><th class="actions"></th>
+      </tr></thead><tbody></tbody></table>
     </div>
+  </section>
 
-    <div class="nav">
-        <button class="nav-btn active" onclick="showPage('dashboard')">대시보드</button>
-        <button class="nav-btn" onclick="showPage('scripts')">스크립트 관리</button>
-        <button class="nav-btn" onclick="showPage('execution')">테스트 실행</button>
-        <button class="nav-btn" onclick="showPage('results')">결과 확인</button>
+  <!-- 앱 -->
+  <section class="tab" id="apps">
+    <h2>앱 관리</h2>
+    <div class="card">
+      <form id="app-form">
+        <input name="appName" placeholder="앱 이름" required>
+        <input name="aosPackageName" placeholder="Android 패키지">
+        <input name="iosPackageName" placeholder="iOS 번들ID">
+        <input name="createdBy" placeholder="생성자">
+        <button type="submit" class="primary">추가</button>
+      </form>
+      <table id="apps-table"><thead><tr>
+        <th>APP_ID</th><th>이름</th><th>AOS PKG</th><th>iOS PKG</th><th>USE</th><th class="actions"></th>
+      </tr></thead><tbody></tbody></table>
     </div>
+  </section>
 
-    <div class="main">
-        <!-- DASHBOARD -->
-        <div id="page-dashboard" class="page active">
-            <div class="grid-3">
-                <div class="stat-card">
-                    <div class="stat-value" id="stat-suites">0</div>
-                    <div class="stat-label">Test Suites</div>
-                </div>
-                <div class="stat-card">
-                    <div class="stat-value" id="stat-results">0</div>
-                    <div class="stat-label">Total Runs</div>
-                </div>
-                <div class="stat-card">
-                    <div class="stat-value" id="stat-pass-rate">-</div>
-                    <div class="stat-label">Pass Rate</div>
-                </div>
-            </div>
-            <div class="grid-2" style="margin-top:1rem;">
-                <div class="card">
-                    <h2>API Endpoints - 스크립트 관리</h2>
-                    <table class="table">
-                        <tr><td><span class="badge badge-passed">GET</span></td><td><code>/api/v1/scripts/suites</code></td><td style="color:#64748b">Suite 목록</td></tr>
-                        <tr><td><span class="badge badge-passed">GET</span></td><td><code>/api/v1/scripts/suites/{id}</code></td><td style="color:#64748b">Suite 상세</td></tr>
-                        <tr><td><span class="badge badge-running">POST</span></td><td><code>/api/v1/scripts/suites</code></td><td style="color:#64748b">Suite 생성</td></tr>
-                        <tr><td><span class="badge badge-stopped">PUT</span></td><td><code>/api/v1/scripts/suites/{id}</code></td><td style="color:#64748b">Suite 수정</td></tr>
-                        <tr><td><span class="badge badge-failed">DEL</span></td><td><code>/api/v1/scripts/suites/{id}</code></td><td style="color:#64748b">Suite 삭제</td></tr>
-                    </table>
-                </div>
-                <div class="card">
-                    <h2>API Endpoints - 테스트 제어</h2>
-                    <table class="table">
-                        <tr><td><span class="badge badge-running">POST</span></td><td><code>/api/v1/execution/run</code></td><td style="color:#64748b">테스트 실행</td></tr>
-                        <tr><td><span class="badge badge-running">POST</span></td><td><code>/api/v1/execution/stop/{id}</code></td><td style="color:#64748b">실행 중단</td></tr>
-                        <tr><td><span class="badge badge-passed">GET</span></td><td><code>/api/v1/execution/results</code></td><td style="color:#64748b">결과 목록</td></tr>
-                        <tr><td><span class="badge badge-passed">GET</span></td><td><code>/api/v1/execution/results/{id}</code></td><td style="color:#64748b">결과 상세</td></tr>
-                    </table>
-                </div>
-            </div>
-            <div class="card" style="margin-top:1rem;">
-                <h2>최근 테스트 결과</h2>
-                <div id="recent-results"></div>
-            </div>
-        </div>
-
-        <!-- SCRIPTS -->
-        <div id="page-scripts" class="page">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
-                <h2 style="color:#f8fafc;font-size:1.1rem;">Test Suites</h2>
-                <button class="btn btn-primary" onclick="openCreateSuiteModal()">+ 새 Suite</button>
-            </div>
-            <div id="suite-list"></div>
-        </div>
-
-        <!-- EXECUTION -->
-        <div id="page-execution" class="page">
-            <div class="card">
-                <h2>테스트 실행</h2>
-                <div class="form-row">
-                    <div class="form-group">
-                        <label>Test Suite</label>
-                        <select id="exec-suite" onchange="onSuiteChange()"></select>
-                    </div>
-                    <div class="form-group">
-                        <label>Platform</label>
-                        <select id="exec-platform">
-                            <option value="IOS">iOS</option>
-                            <option value="ANDROID">Android</option>
-                        </select>
-                    </div>
-                </div>
-                <div class="form-row">
-                    <div class="form-group">
-                        <label>Device Name</label>
-                        <input id="exec-device" value="iPhone 16" />
-                    </div>
-                    <div class="form-group">
-                        <label>OS Version</label>
-                        <input id="exec-os" value="18.0" />
-                    </div>
-                </div>
-                <div class="form-group">
-                    <label>시나리오 간 대기 시간 (초)</label>
-                    <input id="exec-delay" type="number" value="5" min="0" max="60" style="width:100px" />
-                </div>
-            </div>
-
-            <div class="card" style="margin-top:1rem;">
-                <h2>시나리오 목록</h2>
-                <div id="scenario-list" style="margin-bottom:1rem;"></div>
-                <div style="display:flex;gap:0.5rem;align-items:center;">
-                    <button class="btn btn-primary" id="btn-run-all" onclick="runAllScenarios()">전체 연속 실행</button>
-                    <button class="btn btn-danger" id="btn-stop-all" onclick="stopAllTests()" style="display:none;">전체 중단</button>
-                    <span id="exec-progress" style="color:#64748b;font-size:0.85rem;"></span>
-                </div>
-            </div>
-
-            <div class="card" style="margin-top:1rem;">
-                <h2>실행 결과</h2>
-                <div id="exec-result"></div>
-            </div>
-        </div>
-
-        <!-- RESULTS -->
-        <div id="page-results" class="page">
-            <h2 style="color:#f8fafc;font-size:1.1rem;margin-bottom:1rem;">테스트 결과 내역</h2>
-            <div id="all-results"></div>
-        </div>
+  <!-- 기기 -->
+  <section class="tab" id="devices">
+    <h2>기기 관리</h2>
+    <div class="card">
+      <form id="device-form">
+        <input name="deviceName" placeholder="기기명">
+        <input name="udid" placeholder="UDID">
+        <select name="osType"><option value="">OS</option><option value="0">Android</option><option value="1">iOS</option></select>
+        <select name="deviceType"><option value="">종류</option><option value="0">폰</option><option value="1">태블릿</option></select>
+        <input name="osVersion" placeholder="OS 버전">
+        <input name="oneuiVersion" placeholder="ONEUI">
+        <button type="submit" class="primary">추가</button>
+      </form>
+      <table id="devices-table"><thead><tr>
+        <th>ID</th><th>이름</th><th>UDID</th><th>OS</th><th>Type</th><th>Ver</th><th class="actions"></th>
+      </tr></thead><tbody></tbody></table>
     </div>
+  </section>
 
-    <!-- Create Suite Modal -->
-    <div class="modal-overlay" id="modal-suite">
-        <div class="modal">
-            <h2>새 Test Suite 만들기</h2>
-            <div class="form-group">
-                <label>Suite 이름</label>
-                <input id="suite-name" placeholder="예: APPPOS 기본 테스트" />
-            </div>
-            <div class="form-group">
-                <label>설명</label>
-                <textarea id="suite-desc" rows="2" placeholder="테스트 설명"></textarea>
-            </div>
-            <div class="form-row">
-                <div class="form-group">
-                    <label>Platform</label>
-                    <select id="suite-platform">
-                        <option value="IOS">iOS</option>
-                        <option value="ANDROID">Android</option>
-                    </select>
-                </div>
-                <div class="form-group">
-                    <label>Bundle ID (iOS)</label>
-                    <input id="suite-bundle" placeholder="com.nice.apppos" />
-                </div>
-            </div>
-            <div class="form-row">
-                <div class="form-group">
-                    <label>App Package (Android)</label>
-                    <input id="suite-package" placeholder="com.nice.apppos" />
-                </div>
-                <div class="form-group">
-                    <label>App Activity (Android)</label>
-                    <input id="suite-activity" placeholder=".MainActivity" />
-                </div>
-            </div>
-            <div class="modal-actions">
-                <button class="btn btn-ghost" onclick="closeModal('modal-suite')">취소</button>
-                <button class="btn btn-primary" onclick="createSuite()">생성</button>
-            </div>
-        </div>
+  <!-- 로케이터 -->
+  <section class="tab" id="locators">
+    <h2>로케이터 관리 (One Source 매핑)</h2>
+    <div class="card">
+      <form id="locator-form">
+        <input name="locatorName" placeholder="이름 (예: KEYPAD_NUM_0)">
+        <select name="appId" data-bind="apps" required></select>
+        <select name="locatorType"><option value="0">ID</option><option value="1">XPATH</option></select>
+        <input name="aosValue" placeholder="Android 값">
+        <input name="iosValue" placeholder="iOS 값">
+        <input name="locatorDesc" placeholder="설명">
+        <button type="submit" class="primary">추가</button>
+      </form>
+      <table id="locators-table"><thead><tr>
+        <th>ID</th><th>이름</th><th>APP</th><th>TYPE</th><th>AOS</th><th>iOS</th><th class="actions"></th>
+      </tr></thead><tbody></tbody></table>
     </div>
+  </section>
 
-    <!-- Add Scenario Modal -->
-    <div class="modal-overlay" id="modal-scenario">
-        <div class="modal">
-            <h2>시나리오 추가</h2>
-            <input type="hidden" id="scenario-suite-id" />
-            <div class="form-group">
-                <label>시나리오 이름</label>
-                <input id="scenario-name" placeholder="예: 로그인 플로우" />
-            </div>
-            <div class="form-group">
-                <label>설명</label>
-                <input id="scenario-desc" placeholder="시나리오 설명" />
-            </div>
-            <div class="modal-actions">
-                <button class="btn btn-ghost" onclick="closeModal('modal-scenario')">취소</button>
-                <button class="btn btn-primary" onclick="addScenario()">추가</button>
-            </div>
-        </div>
+  <!-- 시나리오 -->
+  <section class="tab" id="scenarios">
+    <h2>시나리오 · Job · Step</h2>
+    <div class="card">
+      <form id="scenario-form">
+        <input name="scName" placeholder="시나리오명" required>
+        <select name="appId" data-bind="apps" required></select>
+        <select name="deviceId" data-bind="devices" required></select>
+        <select name="osType"><option value="0">Android</option><option value="1">iOS</option></select>
+        <input name="appActivity" placeholder="Android Activity">
+        <button type="submit" class="primary">시나리오 추가</button>
+      </form>
+      <div id="scenarios-tree"></div>
     </div>
+  </section>
 
-    <!-- Add Job Modal -->
-    <div class="modal-overlay" id="modal-job">
-        <div class="modal">
-            <h2>Job 추가</h2>
-            <input type="hidden" id="job-suite-id" />
-            <input type="hidden" id="job-scenario-id" />
-            <div class="form-group">
-                <label>Job 이름</label>
-                <input id="job-name" placeholder="예: 메인화면 검증" />
-            </div>
-            <div class="modal-actions">
-                <button class="btn btn-ghost" onclick="closeModal('modal-job')">취소</button>
-                <button class="btn btn-primary" onclick="addJob()">추가</button>
-            </div>
-        </div>
+  <!-- 플랜 그룹 -->
+  <section class="tab" id="plans">
+    <h2>플랜 그룹 (생성 시 init 상태 플랜 자동 적재)</h2>
+    <div class="card">
+      <form id="plan-group-form">
+        <input name="planGroupName" placeholder="그룹명" required>
+        <input name="planGroupDesc" placeholder="설명">
+        <div><label class="muted">시나리오 (Ctrl+클릭 다중선택)</label>
+          <select name="scenarioIds" data-bind="scenarios" multiple size="6" required></select></div>
+        <div><label class="muted">기기</label>
+          <select name="deviceIds" data-bind="devices" multiple size="6" required></select></div>
+        <button type="submit" class="primary">플랜 그룹 생성</button>
+      </form>
+      <table id="plan-groups-table"><thead><tr>
+        <th>GROUP_ID</th><th>이름</th><th>PLAN_COUNT</th><th>설명</th>
+      </tr></thead><tbody></tbody></table>
     </div>
+  </section>
+</main>
 
-    <!-- Add Step Modal -->
-    <div class="modal-overlay" id="modal-step">
-        <div class="modal">
-            <h2>Step 추가</h2>
-            <input type="hidden" id="step-suite-id" />
-            <input type="hidden" id="step-scenario-id" />
-            <input type="hidden" id="step-job-id" />
-            <div class="form-group">
-                <label>Step 이름</label>
-                <input id="step-name" placeholder="예: 로그인 버튼 클릭" />
+<script>
+const API = '/api/v1';
+let cache = { apps: [], devices: [], locators: [], scenarios: [] };
+
+// --- tabs ---
+document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('nav button').forEach(x => x.classList.remove('active'));
+  b.classList.add('active');
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById(b.dataset.tab).classList.add('active');
+  refresh(b.dataset.tab);
+}));
+
+// --- http ---
+async function api(path, opts={}) {
+  const r = await fetch(API + path, { headers: { 'Content-Type': 'application/json' }, ...opts });
+  if (!r.ok) throw new Error(await r.text());
+  return r.status === 204 ? null : r.json();
+}
+function formData(form) {
+  const d = {};
+  new FormData(form).forEach((v, k) => { if (v !== '') d[k] = v; });
+  return d;
+}
+function multiSelect(form, name) {
+  return Array.from(form.elements[name].selectedOptions).map(o => o.value);
+}
+
+// --- binders ---
+function bindSelects() {
+  document.querySelectorAll('select[data-bind]').forEach(sel => {
+    const kind = sel.dataset.bind;
+    const items = cache[kind] || [];
+    const first = sel.multiple ? '' : '<option value="">선택</option>';
+    const optId = { apps:'appId', devices:'deviceId', scenarios:'scId', locators:'locatorId' }[kind];
+    const optLabel = { apps:'appName', devices:'deviceName', scenarios:'scName', locators:'locatorName' }[kind];
+    sel.innerHTML = first + items.map(x =>
+      `<option value="${x[optId]}">${x[optLabel] || x[optId]} (${x[optId]})</option>`).join('');
+  });
+}
+
+// --- renderers ---
+async function loadUsers() {
+  const users = await api('/users');
+  document.querySelector('#users-table tbody').innerHTML = users.map(u => `
+    <tr><td>${u.userId}</td><td>${u.userName}</td><td><code>${u.userKey}</code></td>
+    <td><code>${u.authToken||''}</code></td><td>${u.useYn}</td>
+    <td class="actions"><button class="danger" onclick="del('/users/${u.userId}', loadUsers)">삭제</button></td></tr>`).join('');
+}
+async function loadApps() {
+  cache.apps = await api('/apps');
+  document.querySelector('#apps-table tbody').innerHTML = cache.apps.map(a => `
+    <tr><td>${a.appId}</td><td>${a.appName||''}</td><td>${a.aosPackageName||''}</td>
+    <td>${a.iosPackageName||''}</td><td>${a.useYn}</td>
+    <td class="actions"><button class="danger" onclick="del('/apps/${a.appId}', loadApps)">삭제</button></td></tr>`).join('');
+  bindSelects();
+}
+async function loadDevices() {
+  cache.devices = await api('/devices');
+  const osLabel = o => o === 0 ? 'AOS' : o === 1 ? 'iOS' : '';
+  const tpLabel = t => t === 0 ? '폰' : t === 1 ? '태블릿' : '';
+  document.querySelector('#devices-table tbody').innerHTML = cache.devices.map(d => `
+    <tr><td>${d.deviceId}</td><td>${d.deviceName||''}</td><td><code>${d.udid||''}</code></td>
+    <td>${osLabel(d.osType)}</td><td>${tpLabel(d.deviceType)}</td><td>${d.osVersion||''}</td>
+    <td class="actions"><button class="danger" onclick="del('/devices/${d.deviceId}', loadDevices)">삭제</button></td></tr>`).join('');
+  bindSelects();
+}
+async function loadLocators() {
+  cache.locators = await api('/locators');
+  const t = v => v === '0' ? 'ID' : v === '1' ? 'XPATH' : (v || '');
+  document.querySelector('#locators-table tbody').innerHTML = cache.locators.map(l => `
+    <tr><td>${l.locatorId}</td><td>${l.locatorName||''}</td><td>${l.appId}</td>
+    <td>${t(l.locatorType)}</td><td><code>${l.aosValue||''}</code></td><td><code>${l.iosValue||''}</code></td>
+    <td class="actions"><button class="danger" onclick="del('/locators/${l.locatorId}', loadLocators)">삭제</button></td></tr>`).join('');
+}
+async function loadScenarios() {
+  cache.scenarios = await api('/scenarios');
+  const tree = cache.scenarios.map(sc => `
+    <details open><summary><b>${sc.scName||sc.scId}</b> (${sc.scId}) · app:${sc.appId} · device:${sc.deviceId}
+      <button class="danger" onclick="del('/scenarios/${sc.scId}', loadScenarios)">삭제</button></summary>
+      <div class="tree">
+        ${sc.jobs.map(j => `
+          <details open><summary>Job: ${j.jobName||j.jobId} (${j.jobId})
+            <button class="danger" onclick="del('/scenarios/jobs/${j.jobId}', loadScenarios)">삭제</button></summary>
+            <div class="tree">
+              ${j.steps.map(s => `
+                <div class="muted">${s.stepSeq||'?'}. ${s.stepType||'?'} · ${s.locatorId||'-'} · ${s.inputValue||''} · ${s.stepName||''}
+                  <button class="danger" onclick="del('/scenarios/steps/${s.stepId}', loadScenarios)">삭제</button></div>`).join('')}
+              <form onsubmit="createStep(event, '${j.jobId}')" style="margin-top:0.5rem;">
+                <input name="stepName" placeholder="Step명">
+                <select name="stepType"><option>TAP</option><option>INPUT</option><option>MANUAL</option><option>CHECK</option></select>
+                <select name="locatorId"><option value="">(없음)</option>${cache.locators.map(l=>`<option value="${l.locatorId}">${l.locatorName||l.locatorId}</option>`).join('')}</select>
+                <input name="inputValue" placeholder="value">
+                <input name="stepSeq" type="number" placeholder="seq">
+                <button type="submit" class="primary">Step 추가</button>
+              </form>
             </div>
-            <div class="form-group">
-                <label>Action Type</label>
-                <select id="step-action-type">
-                    <option value="TAP">TAP (터치)</option>
-                    <option value="TAP_COORDINATE">TAP_COORDINATE (좌표 터치)</option>
-                    <option value="SEND_KEYS">SEND_KEYS (입력)</option>
-                    <option value="SWIPE">SWIPE (스와이프)</option>
-                    <option value="WAIT">WAIT (대기)</option>
-                    <option value="BACK">BACK (뒤로가기)</option>
-                    <option value="LAUNCH_APP">LAUNCH_APP (앱 실행)</option>
-                </select>
-            </div>
-            <div class="form-row">
-                <div class="form-group">
-                    <label>Target (element ID/xpath)</label>
-                    <input id="step-action-target" placeholder="예: loginButton" />
-                </div>
-                <div class="form-group">
-                    <label>Value</label>
-                    <input id="step-action-value" placeholder="예: test@email.com" />
-                </div>
-            </div>
-            <div class="form-group">
-                <label>Assert Type (선택)</label>
-                <select id="step-assert-type">
-                    <option value="">없음</option>
-                    <option value="ELEMENT_EXISTS">ELEMENT_EXISTS</option>
-                    <option value="ELEMENT_TEXT">ELEMENT_TEXT</option>
-                    <option value="ELEMENT_VISIBLE">ELEMENT_VISIBLE</option>
-                    <option value="SCREEN_CONTAINS">SCREEN_CONTAINS</option>
-                </select>
-            </div>
-            <div class="form-row">
-                <div class="form-group">
-                    <label>Assert Target</label>
-                    <input id="step-assert-target" placeholder="" />
-                </div>
-                <div class="form-group">
-                    <label>Assert Expected</label>
-                    <input id="step-assert-expected" placeholder="" />
-                </div>
-            </div>
-            <div class="modal-actions">
-                <button class="btn btn-ghost" onclick="closeModal('modal-step')">취소</button>
-                <button class="btn btn-primary" onclick="addStep()">추가</button>
-            </div>
-        </div>
-    </div>
+          </details>`).join('')}
+        <form onsubmit="createJob(event, '${sc.scId}')" style="margin-top:0.5rem;">
+          <input name="jobName" placeholder="Job명" required>
+          <button type="submit" class="primary">Job 추가</button>
+        </form>
+      </div>
+    </details>`).join('');
+  document.getElementById('scenarios-tree').innerHTML = tree;
+  bindSelects();
+}
+async function loadPlanGroups() {
+  const groups = await api('/plan-groups');
+  document.querySelector('#plan-groups-table tbody').innerHTML = groups.map(g => `
+    <tr><td>${g.planGroupId}</td><td>${g.planGroupName||''}</td><td>${g.planCount||0}</td><td>${g.planGroupDesc||''}</td></tr>`).join('');
+}
+async function loadPlans() {
+  const plans = await api('/plans');
+  const badge = p => {
+    if (p.planStatus === 'init') return '<span class="badge b-init">INIT</span>';
+    if (p.planStatus === 'testing') return '<span class="badge b-testing">TESTING</span>';
+    if (p.planStatus === 'done') return p.planResult === 'S'
+      ? '<span class="badge b-done-s">DONE/S</span>' : '<span class="badge b-done-f">DONE/F</span>';
+    return p.planStatus;
+  };
+  document.querySelector('#plans-table tbody').innerHTML = plans.map(p => `
+    <tr><td>${p.planId}</td><td>${p.planGroupId||''}</td><td>${p.scId||''}</td><td>${p.jobId||''}</td>
+    <td>${p.deviceId||''}</td><td>${badge(p)}</td><td>${p.planResult||''}</td>
+    <td>${p.exeDate||''} ${p.exeStartTime||''}</td><td>${p.exeEndTime||''}</td></tr>`).join('');
+}
 
-    <!-- Edit Step Modal -->
-    <div class="modal-overlay" id="modal-edit-step">
-        <div class="modal">
-            <h2>Step 수정</h2>
-            <input type="hidden" id="edit-step-suite-id" />
-            <input type="hidden" id="edit-step-scenario-id" />
-            <input type="hidden" id="edit-step-job-id" />
-            <input type="hidden" id="edit-step-id" />
-            <div class="form-group">
-                <label>Step 이름</label>
-                <input id="edit-step-name" />
-            </div>
-            <div class="form-group">
-                <label>Action Type</label>
-                <select id="edit-step-action-type">
-                    <option value="TAP">TAP (터치)</option>
-                    <option value="TAP_COORDINATE">TAP_COORDINATE (좌표 터치)</option>
-                    <option value="SEND_KEYS">SEND_KEYS (입력)</option>
-                    <option value="SWIPE">SWIPE (스와이프)</option>
-                    <option value="WAIT">WAIT (대기)</option>
-                    <option value="BACK">BACK (뒤로가기)</option>
-                    <option value="LAUNCH_APP">LAUNCH_APP (앱 실행)</option>
-                </select>
-            </div>
-            <div class="form-row">
-                <div class="form-group">
-                    <label>Target</label>
-                    <input id="edit-step-action-target" />
-                </div>
-                <div class="form-group">
-                    <label>Value</label>
-                    <input id="edit-step-action-value" />
-                </div>
-            </div>
-            <div class="form-group">
-                <label>Assert Type</label>
-                <select id="edit-step-assert-type">
-                    <option value="">없음</option>
-                    <option value="ELEMENT_EXISTS">ELEMENT_EXISTS</option>
-                    <option value="ELEMENT_TEXT">ELEMENT_TEXT</option>
-                    <option value="ELEMENT_VISIBLE">ELEMENT_VISIBLE</option>
-                    <option value="SCREEN_CONTAINS">SCREEN_CONTAINS</option>
-                </select>
-            </div>
-            <div class="form-row">
-                <div class="form-group">
-                    <label>Assert Target</label>
-                    <input id="edit-step-assert-target" />
-                </div>
-                <div class="form-group">
-                    <label>Assert Expected</label>
-                    <input id="edit-step-assert-expected" />
-                </div>
-            </div>
-            <div class="modal-actions">
-                <button class="btn btn-ghost" onclick="closeModal('modal-edit-step')">취소</button>
-                <button class="btn btn-primary" onclick="saveEditStep()">수정 완료</button>
-            </div>
-        </div>
-    </div>
+async function del(path, reload) { if (!confirm('삭제?')) return; await api(path, { method:'DELETE' }); reload(); }
 
-    <div class="footer">
-        NICE 정보통신 &middot; APP 테스트 자동화 서비스 &middot; Kotlin + Spring Boot + Appium
-    </div>
+// --- form handlers ---
+document.getElementById('user-form').addEventListener('submit', async e => {
+  e.preventDefault(); await api('/users', { method:'POST', body:JSON.stringify(formData(e.target)) });
+  e.target.reset(); loadUsers();
+});
+document.getElementById('app-form').addEventListener('submit', async e => {
+  e.preventDefault(); await api('/apps', { method:'POST', body:JSON.stringify(formData(e.target)) });
+  e.target.reset(); loadApps();
+});
+document.getElementById('device-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const d = formData(e.target);
+  if (d.osType !== undefined) d.osType = parseInt(d.osType);
+  if (d.deviceType !== undefined) d.deviceType = parseInt(d.deviceType);
+  await api('/devices', { method:'POST', body:JSON.stringify(d) });
+  e.target.reset(); loadDevices();
+});
+document.getElementById('locator-form').addEventListener('submit', async e => {
+  e.preventDefault(); await api('/locators', { method:'POST', body:JSON.stringify(formData(e.target)) });
+  e.target.reset(); loadLocators();
+});
+document.getElementById('scenario-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const d = formData(e.target);
+  if (d.osType !== undefined) d.osType = parseInt(d.osType);
+  await api('/scenarios', { method:'POST', body:JSON.stringify(d) });
+  e.target.reset(); loadScenarios();
+});
+window.createJob = async (e, scId) => {
+  e.preventDefault();
+  const d = formData(e.target); d.scId = scId;
+  await api('/scenarios/jobs', { method:'POST', body:JSON.stringify(d) });
+  loadScenarios();
+};
+window.createStep = async (e, jobId) => {
+  e.preventDefault();
+  const d = formData(e.target); d.jobId = jobId;
+  if (d.stepSeq) d.stepSeq = parseInt(d.stepSeq);
+  await api('/scenarios/steps', { method:'POST', body:JSON.stringify(d) });
+  loadScenarios();
+};
+document.getElementById('plan-group-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const f = e.target;
+  const d = {
+    planGroupName: f.elements.planGroupName.value,
+    planGroupDesc: f.elements.planGroupDesc.value,
+    scenarioIds: multiSelect(f, 'scenarioIds'),
+    deviceIds: multiSelect(f, 'deviceIds')
+  };
+  await api('/plan-groups', { method:'POST', body:JSON.stringify(d) });
+  f.reset(); loadPlanGroups(); loadPlans();
+});
 
-    <script>
-    const API = '';
-    const CONTROL_API = 'http://localhost:9119';
-
-    function showPage(name) {
-        document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-        document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
-        document.getElementById('page-' + name).classList.add('active');
-        event.target.classList.add('active');
-        if (name === 'dashboard') loadDashboard();
-        if (name === 'scripts') loadSuites();
-        if (name === 'execution') loadExecSuites();
-        if (name === 'results') loadAllResults();
-    }
-
-    function closeModal(id) { document.getElementById(id).classList.remove('visible'); }
-    function openModal(id) { document.getElementById(id).classList.add('visible'); }
-
-    function statusBadge(s) {
-        const cls = { PASSED:'passed', FAILED:'failed', RUNNING:'running', PENDING:'pending', STOPPED:'stopped', ERROR:'error' };
-        return `<span class="badge badge-${cls[s]||'pending'}">${s}</span>`;
-    }
-    function platformBadge(p) {
-        return `<span class="badge badge-${p==='IOS'?'ios':'android'}">${p}</span>`;
-    }
-
-    // --- Dashboard ---
-    async function loadDashboard() {
-        const [suites, results] = await Promise.all([
-            fetch(API+'/api/v1/scripts/suites').then(r=>r.json()),
-            fetch(CONTROL_API+'/api/v1/execution/results').then(r=>r.json())
-        ]);
-        document.getElementById('stat-suites').textContent = suites.total;
-        document.getElementById('stat-results').textContent = results.total;
-        if (results.total > 0) {
-            const passed = results.results.filter(r=>r.status==='PASSED').length;
-            document.getElementById('stat-pass-rate').textContent = Math.round(passed/results.total*100)+'%';
-        }
-        const recent = results.results.slice(0,5);
-        if (recent.length === 0) {
-            document.getElementById('recent-results').innerHTML = '<div class="empty">아직 테스트 결과가 없습니다</div>';
-        } else {
-            document.getElementById('recent-results').innerHTML = `<table class="table">
-                <thead><tr><th>Suite</th><th>Scenario</th><th>Platform</th><th>Status</th><th>Steps</th><th>Time</th></tr></thead>
-                <tbody>${recent.map(r=>`<tr>
-                    <td>${r.suiteName}</td><td>${r.scenarioName}</td>
-                    <td>${platformBadge(r.platform)}</td><td>${statusBadge(r.status)}</td>
-                    <td>${r.passedSteps}/${r.totalSteps}</td>
-                    <td style="color:#64748b">${r.completedAt?new Date(r.completedAt).toLocaleTimeString():'-'}</td>
-                </tr>`).join('')}</tbody></table>`;
-        }
-    }
-
-    // --- Scripts ---
-    async function loadSuites() {
-        const data = await fetch(API+'/api/v1/scripts/suites').then(r=>r.json());
-        if (data.total === 0) {
-            document.getElementById('suite-list').innerHTML = '<div class="empty"><div class="empty-icon">📋</div>Test Suite가 없습니다. 새로 만들어보세요.</div>';
-            return;
-        }
-        document.getElementById('suite-list').innerHTML = data.suites.map(s => `
-            <div class="card">
-                <div style="display:flex;justify-content:space-between;align-items:center;">
-                    <div>
-                        <strong style="color:#f8fafc">${s.name}</strong>
-                        ${platformBadge(s.platform)}
-                        <span style="color:#64748b;font-size:0.8rem;margin-left:0.5rem">${s.description}</span>
-                    </div>
-                    <div style="display:flex;gap:0.5rem;">
-                        <button class="btn btn-ghost btn-sm" onclick="openScenarioModal('${s.id}')">+ 시나리오</button>
-                        <button class="btn btn-danger btn-sm" onclick="deleteSuite('${s.id}')">삭제</button>
-                    </div>
-                </div>
-                ${s.bundleId ? `<div style="font-size:0.75rem;color:#64748b;margin-top:0.3rem">Bundle: ${s.bundleId}</div>` : ''}
-                ${s.appPackage ? `<div style="font-size:0.75rem;color:#64748b">Package: ${s.appPackage}</div>` : ''}
-                ${s.scenarios.length > 0 ? `<div class="tree" style="margin-top:0.8rem;">
-                    ${s.scenarios.map(sc => `
-                        <div class="tree-item">
-                            <span class="tree-label">Scenario:</span> <span class="tree-name">${sc.name}</span>
-                            <span class="tree-actions">
-                                <button class="btn btn-ghost btn-sm" onclick="openJobModal('${s.id}','${sc.id}')">+ Job</button>
-                            </span>
-                            ${sc.jobs.length > 0 ? `<div class="tree">
-                                ${sc.jobs.map(j => `
-                                    <div class="tree-item">
-                                        <span class="tree-label">Job:</span> <span class="tree-name">${j.name}</span>
-                                        <span class="tree-actions">
-                                            <button class="btn btn-ghost btn-sm" onclick="openStepModal('${s.id}','${sc.id}','${j.id}')">+ Step</button>
-                                        </span>
-                                        ${j.steps.length > 0 ? `<div class="tree">
-                                            ${j.steps.map(st => `
-                                                <div class="tree-item">
-                                                    <span class="tree-label">Step:</span> <span class="tree-name">${st.name}</span>
-                                                    <span style="color:#64748b;font-size:0.75rem;margin-left:0.5rem">
-                                                        ${st.actions.map(a=>'['+a.type+(a.target?'→'+a.target:'')+(a.value?'='+a.value:'')+']').join(' ')}
-                                                        ${st.asserts.map(a=>'✓'+a.type+'→'+a.target).join(' ')}
-                                                    </span>
-                                                    <span class="tree-actions">
-                                                        <button class="btn btn-ghost btn-sm" onclick='openEditStepModal("${s.id}","${sc.id}","${j.id}",${JSON.stringify(st)})'>수정</button>
-                                                        <button class="btn btn-danger btn-sm" onclick='deleteStep("${s.id}","${sc.id}","${j.id}","${st.id}")'>삭제</button>
-                                                    </span>
-                                                </div>
-                                            `).join('')}
-                                        </div>` : ''}
-                                    </div>
-                                `).join('')}
-                            </div>` : ''}
-                        </div>
-                    `).join('')}
-                </div>` : ''}
-            </div>
-        `).join('');
-    }
-
-    function openCreateSuiteModal() { openModal('modal-suite'); }
-    function openScenarioModal(suiteId) { document.getElementById('scenario-suite-id').value=suiteId; openModal('modal-scenario'); }
-    function openJobModal(suiteId, scenarioId) { document.getElementById('job-suite-id').value=suiteId; document.getElementById('job-scenario-id').value=scenarioId; openModal('modal-job'); }
-    function openStepModal(suiteId, scenarioId, jobId) { document.getElementById('step-suite-id').value=suiteId; document.getElementById('step-scenario-id').value=scenarioId; document.getElementById('step-job-id').value=jobId; openModal('modal-step'); }
-
-    async function createSuite() {
-        await fetch(API+'/api/v1/scripts/suites', {
-            method:'POST', headers:{'Content-Type':'application/json'},
-            body: JSON.stringify({
-                name: document.getElementById('suite-name').value,
-                description: document.getElementById('suite-desc').value,
-                platform: document.getElementById('suite-platform').value,
-                bundleId: document.getElementById('suite-bundle').value,
-                appPackage: document.getElementById('suite-package').value,
-                appActivity: document.getElementById('suite-activity').value
-            })
-        });
-        closeModal('modal-suite');
-        document.getElementById('suite-name').value='';
-        document.getElementById('suite-desc').value='';
-        loadSuites();
-    }
-
-    async function addScenario() {
-        const suiteId = document.getElementById('scenario-suite-id').value;
-        await fetch(API+`/api/v1/scripts/suites/${suiteId}/scenarios`, {
-            method:'POST', headers:{'Content-Type':'application/json'},
-            body: JSON.stringify({ name: document.getElementById('scenario-name').value, description: document.getElementById('scenario-desc').value })
-        });
-        closeModal('modal-scenario');
-        document.getElementById('scenario-name').value='';
-        loadSuites();
-    }
-
-    async function addJob() {
-        const suiteId = document.getElementById('job-suite-id').value;
-        const scenarioId = document.getElementById('job-scenario-id').value;
-        await fetch(API+`/api/v1/scripts/suites/${suiteId}/scenarios/${scenarioId}/jobs`, {
-            method:'POST', headers:{'Content-Type':'application/json'},
-            body: JSON.stringify({ name: document.getElementById('job-name').value })
-        });
-        closeModal('modal-job');
-        document.getElementById('job-name').value='';
-        loadSuites();
-    }
-
-    async function addStep() {
-        const suiteId = document.getElementById('step-suite-id').value;
-        const scenarioId = document.getElementById('step-scenario-id').value;
-        const jobId = document.getElementById('step-job-id').value;
-        const actions = [{ type: document.getElementById('step-action-type').value, target: document.getElementById('step-action-target').value, value: document.getElementById('step-action-value').value }];
-        const asserts = [];
-        const assertType = document.getElementById('step-assert-type').value;
-        if (assertType) {
-            asserts.push({ type: assertType, target: document.getElementById('step-assert-target').value, expected: document.getElementById('step-assert-expected').value });
-        }
-        await fetch(API+`/api/v1/scripts/suites/${suiteId}/scenarios/${scenarioId}/jobs/${jobId}/steps`, {
-            method:'POST', headers:{'Content-Type':'application/json'},
-            body: JSON.stringify({ name: document.getElementById('step-name').value, actions, asserts })
-        });
-        closeModal('modal-step');
-        document.getElementById('step-name').value='';
-        loadSuites();
-    }
-
-    async function deleteSuite(id) {
-        if(!confirm('이 Suite를 삭제하시겠습니까?')) return;
-        await fetch(API+`/api/v1/scripts/suites/${id}`, {method:'DELETE'});
-        loadSuites();
-    }
-
-    function openEditStepModal(suiteId, scenarioId, jobId, step) {
-        document.getElementById('edit-step-suite-id').value = suiteId;
-        document.getElementById('edit-step-scenario-id').value = scenarioId;
-        document.getElementById('edit-step-job-id').value = jobId;
-        document.getElementById('edit-step-id').value = step.id;
-        document.getElementById('edit-step-name').value = step.name;
-
-        const action = step.actions && step.actions[0] ? step.actions[0] : {};
-        document.getElementById('edit-step-action-type').value = action.type || 'TAP';
-        document.getElementById('edit-step-action-target').value = action.target || '';
-        document.getElementById('edit-step-action-value').value = action.value || '';
-
-        const assert = step.asserts && step.asserts[0] ? step.asserts[0] : {};
-        document.getElementById('edit-step-assert-type').value = assert.type || '';
-        document.getElementById('edit-step-assert-target').value = assert.target || '';
-        document.getElementById('edit-step-assert-expected').value = assert.expected || '';
-
-        openModal('modal-edit-step');
-    }
-
-    async function saveEditStep() {
-        const suiteId = document.getElementById('edit-step-suite-id').value;
-        const scenarioId = document.getElementById('edit-step-scenario-id').value;
-        const jobId = document.getElementById('edit-step-job-id').value;
-        const stepId = document.getElementById('edit-step-id').value;
-
-        const actions = [{ type: document.getElementById('edit-step-action-type').value, target: document.getElementById('edit-step-action-target').value, value: document.getElementById('edit-step-action-value').value }];
-        const asserts = [];
-        const assertType = document.getElementById('edit-step-assert-type').value;
-        if (assertType) {
-            asserts.push({ type: assertType, target: document.getElementById('edit-step-assert-target').value, expected: document.getElementById('edit-step-assert-expected').value });
-        }
-
-        await fetch(API+`/api/v1/scripts/suites/${suiteId}/scenarios/${scenarioId}/jobs/${jobId}/steps/${stepId}`, {
-            method:'PUT', headers:{'Content-Type':'application/json'},
-            body: JSON.stringify({ name: document.getElementById('edit-step-name').value, actions, asserts })
-        });
-        closeModal('modal-edit-step');
-        loadSuites();
-    }
-
-    async function deleteStep(suiteId, scenarioId, jobId, stepId) {
-        if(!confirm('이 Step을 삭제하시겠습니까?')) return;
-        await fetch(API+`/api/v1/scripts/suites/${suiteId}/scenarios/${scenarioId}/jobs/${jobId}/steps/${stepId}`, {method:'DELETE'});
-        loadSuites();
-    }
-
-    // --- Execution ---
-    let execSuitesData = [];
-
-    async function loadExecSuites() {
-        const data = await fetch(API+'/api/v1/scripts/suites').then(r=>r.json());
-        execSuitesData = data.suites || [];
-        const sel = document.getElementById('exec-suite');
-        sel.innerHTML = execSuitesData.map(s=>`<option value="${s.id}">${s.name} (${s.platform})</option>`).join('');
-        onSuiteChange();
-    }
-
-    function onSuiteChange() {
-        const suiteId = document.getElementById('exec-suite').value;
-        const suite = execSuitesData.find(s => s.id === suiteId);
-        const container = document.getElementById('scenario-list');
-        if (!suite || suite.scenarios.length === 0) {
-            container.innerHTML = '<div class="empty">시나리오가 없습니다</div>';
-            return;
-        }
-        container.innerHTML = suite.scenarios.map((sc, i) => `
-            <div style="display:flex;align-items:center;justify-content:space-between;padding:0.6rem 0.8rem;border-bottom:1px solid #334155;">
-                <div>
-                    <span style="color:#38bdf8;font-weight:600;font-size:0.85rem;">${i+1}.</span>
-                    <span style="color:#f8fafc;font-size:0.9rem;">${sc.name}</span>
-                    <span style="color:#64748b;font-size:0.75rem;margin-left:0.5rem;">${sc.description}</span>
-                    <span style="color:#475569;font-size:0.75rem;margin-left:0.5rem;">(${sc.jobs.reduce((sum,j)=>sum+j.steps.length,0)} steps)</span>
-                </div>
-                <div style="display:flex;gap:0.3rem;align-items:center;">
-                    <span class="exec-scenario-status" id="status-${sc.id}" style="font-size:0.75rem;color:#64748b;margin-right:0.5rem;"></span>
-                    <button class="btn btn-success btn-sm" id="btn-sc-${sc.id}" onclick="runSingleScenario('${suite.id}','${sc.id}','${sc.name}')">실행</button>
-                </div>
-            </div>
-        `).join('');
-    }
-
-    let currentResultId = null;
-    let pollTimer = null;
-    let isRunningAll = false;
-    let stopRequested = false;
-
-    async function runSingleScenario(suiteId, scenarioId, scenarioName) {
-        const btnId = 'btn-sc-' + scenarioId;
-        document.getElementById(btnId).disabled = true;
-        document.getElementById(btnId).textContent = '실행 중...';
-        const statusEl = document.getElementById('status-' + scenarioId);
-        statusEl.innerHTML = '<span style="color:#7dd3fc">실행 중...</span>';
-
-        const resultId = await executeScenario(suiteId, scenarioId);
-        if (!resultId) {
-            document.getElementById(btnId).disabled = false;
-            document.getElementById(btnId).textContent = '실행';
-            statusEl.innerHTML = '<span style="color:#fca5a5">실행 실패</span>';
-            return;
-        }
-
-        currentResultId = resultId;
-        await pollUntilDone(resultId);
-
-        document.getElementById(btnId).disabled = false;
-        document.getElementById(btnId).textContent = '실행';
-        currentResultId = null;
-    }
-
-    async function executeScenario(suiteId, scenarioId) {
-        try {
-            const res = await fetch(CONTROL_API+'/api/v1/execution/run', {
-                method:'POST', headers:{'Content-Type':'application/json'},
-                body: JSON.stringify({
-                    suiteId,
-                    scenarioId,
-                    platform: document.getElementById('exec-platform').value,
-                    deviceName: document.getElementById('exec-device').value,
-                    osVersion: document.getElementById('exec-os').value
-                })
-            }).then(r=>r.json());
-            return res.resultId || null;
-        } catch(e) {
-            return null;
-        }
-    }
-
-    async function pollUntilDone(resultId) {
-        return new Promise(resolve => {
-            async function poll() {
-                try {
-                    const result = await fetch(CONTROL_API+`/api/v1/execution/results/${resultId}`).then(r=>r.json());
-                    updateExecResult(result);
-                    updateScenarioStatus(result);
-                    if (result.status === 'RUNNING') {
-                        pollTimer = setTimeout(poll, 1000);
-                    } else {
-                        pollTimer = null;
-                        resolve(result);
-                    }
-                } catch(e) {
-                    resolve(null);
-                }
-            }
-            poll();
-        });
-    }
-
-    function updateExecResult(result) {
-        const container = document.getElementById('exec-result');
-        const existing = document.getElementById('result-' + result.id);
-        const html = renderResult(result);
-        if (existing) {
-            existing.outerHTML = `<div id="result-${result.id}">${html}</div>`;
-        } else {
-            container.insertAdjacentHTML('afterbegin', `<div id="result-${result.id}">${html}</div>`);
-        }
-    }
-
-    function updateScenarioStatus(result) {
-        const statusEl = document.getElementById('status-' + result.scenarioId);
-        if (!statusEl) return;
-        if (result.status === 'RUNNING') {
-            statusEl.innerHTML = `<span style="color:#7dd3fc">${result.passedSteps}/${result.totalSteps}</span>`;
-        } else if (result.status === 'PASSED') {
-            statusEl.innerHTML = '<span style="color:#6ee7b7">PASSED</span>';
-        } else if (result.status === 'FAILED') {
-            statusEl.innerHTML = '<span style="color:#fca5a5">FAILED</span>';
-        } else if (result.status === 'STOPPED') {
-            statusEl.innerHTML = '<span style="color:#fcd34d">STOPPED</span>';
-        } else {
-            statusEl.innerHTML = `<span style="color:#fca5a5">${result.status}</span>`;
-        }
-    }
-
-    async function runAllScenarios() {
-        const suiteId = document.getElementById('exec-suite').value;
-        const suite = execSuitesData.find(s => s.id === suiteId);
-        if (!suite || suite.scenarios.length === 0) return;
-
-        const delaySec = parseInt(document.getElementById('exec-delay').value) || 5;
-        isRunningAll = true;
-        stopRequested = false;
-
-        document.getElementById('btn-run-all').style.display = 'none';
-        document.getElementById('btn-stop-all').style.display = 'inline-block';
-        document.getElementById('exec-result').innerHTML = '';
-        document.querySelectorAll('.exec-scenario-status').forEach(el => el.innerHTML = '');
-        document.querySelectorAll('[id^="btn-sc-"]').forEach(btn => btn.disabled = true);
-
-        const total = suite.scenarios.length;
-
-        for (let i = 0; i < total; i++) {
-            if (stopRequested) break;
-
-            const sc = suite.scenarios[i];
-            const progress = `${i+1}/${total} 실행 중: ${sc.name}`;
-            document.getElementById('exec-progress').textContent = progress;
-
-            const statusEl = document.getElementById('status-' + sc.id);
-            if (statusEl) statusEl.innerHTML = '<span style="color:#7dd3fc">실행 중...</span>';
-
-            const resultId = await executeScenario(suiteId, sc.id);
-            if (!resultId) {
-                if (statusEl) statusEl.innerHTML = '<span style="color:#fca5a5">실행 실패</span>';
-                continue;
-            }
-
-            currentResultId = resultId;
-            await pollUntilDone(resultId);
-            currentResultId = null;
-
-            if (stopRequested) break;
-
-            if (i < total - 1) {
-                document.getElementById('exec-progress').textContent = `${sc.name} 완료. ${delaySec}초 대기 후 다음 시나리오...`;
-                await new Promise(resolve => setTimeout(resolve, delaySec * 1000));
-            }
-        }
-
-        document.getElementById('exec-progress').textContent = stopRequested ? '전체 실행 중단됨' : '전체 실행 완료';
-        isRunningAll = false;
-        document.getElementById('btn-run-all').style.display = 'inline-block';
-        document.getElementById('btn-stop-all').style.display = 'none';
-        document.querySelectorAll('[id^="btn-sc-"]').forEach(btn => btn.disabled = false);
-    }
-
-    async function stopAllTests() {
-        stopRequested = true;
-        document.getElementById('btn-stop-all').textContent = '중단 중...';
-        document.getElementById('btn-stop-all').disabled = true;
-
-        if (currentResultId) {
-            await fetch(CONTROL_API+`/api/v1/execution/stop/${currentResultId}`, {method:'POST'});
-        }
-        if (pollTimer) { clearTimeout(pollTimer); pollTimer = null; }
-
-        document.getElementById('btn-stop-all').textContent = '전체 중단';
-        document.getElementById('btn-stop-all').disabled = false;
-    }
-
-    function renderResult(r) {
-        return `<div class="card">
-            <div style="display:flex;justify-content:space-between">
-                <div><strong>${r.suiteName}</strong> / ${r.scenarioName}</div>
-                <div>${statusBadge(r.status)} ${platformBadge(r.platform)}</div>
-            </div>
-            <div style="color:#64748b;font-size:0.8rem;margin-top:0.3rem">
-                Device: ${r.deviceName} (${r.osVersion}) | Steps: ${r.passedSteps}/${r.totalSteps} passed
-            </div>
-            ${r.stepResults&&r.stepResults.length>0 ? `
-                <div class="result-detail">
-                    ${r.stepResults.map(s=>`<div class="step-row">
-                        <span class="step-name">${s.stepName}</span>
-                        ${statusBadge(s.status)}
-                        <span class="step-duration">${s.duration}ms</span>
-                    </div>`).join('')}
-                </div>
-            ` : ''}
-        </div>`;
-    }
-
-    // --- Results ---
-    async function loadAllResults() {
-        const data = await fetch(CONTROL_API+'/api/v1/execution/results').then(r=>r.json());
-        if (data.total === 0) {
-            document.getElementById('all-results').innerHTML = '<div class="empty"><div class="empty-icon">📊</div>테스트 결과가 없습니다</div>';
-            return;
-        }
-        document.getElementById('all-results').innerHTML = data.results.map(r=>renderResult(r)).join('');
-    }
-
-    // Init
-    loadDashboard();
-    </script>
+// --- dispatch ---
+async function refresh(tab) {
+  await loadApps(); await loadDevices();  // cache 항상 최신
+  if (tab === 'dashboard') await loadPlans();
+  else if (tab === 'users') await loadUsers();
+  else if (tab === 'locators') await loadLocators();
+  else if (tab === 'scenarios') { await loadLocators(); await loadScenarios(); }
+  else if (tab === 'plans') { await loadScenarios(); await loadPlanGroups(); await loadPlans(); }
+}
+refresh('dashboard');
+setInterval(() => {
+  if (document.querySelector('nav button.active').dataset.tab === 'dashboard') loadPlans();
+}, 3000);
+</script>
 </body>
 </html>
