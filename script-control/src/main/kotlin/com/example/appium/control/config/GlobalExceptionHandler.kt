@@ -1,31 +1,30 @@
 package com.example.appium.control.config
 
-import com.example.appium.common.dto.ErrorResponse
-import org.springframework.http.HttpStatus
+import com.example.appium.common.dto.ApiResponse
+import com.example.appium.common.exception.ApiException
+import com.example.appium.common.exception.ErrorCode
+import org.slf4j.LoggerFactory
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.MethodArgumentNotValidException
 import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.RestControllerAdvice
-import org.springframework.web.servlet.resource.NoResourceFoundException
 
 @RestControllerAdvice
 class GlobalExceptionHandler {
 
-    @ExceptionHandler(MethodArgumentNotValidException::class)
-    fun handleValidation(ex: MethodArgumentNotValidException): ResponseEntity<ErrorResponse> {
-        val message = ex.bindingResult.fieldErrors.joinToString(", ") {
-            "${it.field}: ${it.defaultMessage}"
-        }
-        return ResponseEntity.badRequest().body(ErrorResponse(400, message))
-    }
+    private val log = LoggerFactory.getLogger(javaClass)
 
-    @ExceptionHandler(NoResourceFoundException::class)
-    fun handleNotFound(ex: NoResourceFoundException): ResponseEntity<ErrorResponse> =
-        ResponseEntity.status(HttpStatus.NOT_FOUND)
-            .body(ErrorResponse(404, "Resource not found: ${ex.resourcePath}"))
+    @ExceptionHandler(ApiException::class)
+    fun handleApi(ex: ApiException): ResponseEntity<ApiResponse<Nothing>> =
+        ResponseEntity.ok(ApiResponse.fail(ex.errorCode))
+
+    @ExceptionHandler(MethodArgumentNotValidException::class)
+    fun handleValidation(ex: MethodArgumentNotValidException): ResponseEntity<ApiResponse<Nothing>> =
+        ResponseEntity.ok(ApiResponse.fail(ErrorCode.INVALID_TOKEN))
 
     @ExceptionHandler(Exception::class)
-    fun handleGeneral(ex: Exception): ResponseEntity<ErrorResponse> =
-        ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-            .body(ErrorResponse(500, "Internal server error"))
+    fun handleGeneral(ex: Exception): ResponseEntity<ApiResponse<Nothing>> {
+        log.error("unhandled error", ex)
+        return ResponseEntity.ok(ApiResponse.fail(ErrorCode.INTERNAL_ERROR))
+    }
 }
