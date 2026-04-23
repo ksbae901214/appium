@@ -16,6 +16,9 @@ class PlanGroupController(private val planGroupService: PlanGroupService) {
     @PostMapping("/plan-groups")
     fun create(@RequestBody req: PlanGroupCreateRequest): PlanGroupResponse = planGroupService.create(req)
 
+    @PostMapping("/plan-groups/{id}/run")
+    fun run(@PathVariable id: String): PlanGroupResponse = planGroupService.run(id)
+
     @GetMapping("/plans")
     fun listPlans(): List<PlanStatusResponse> = planGroupService.listPlans()
 }

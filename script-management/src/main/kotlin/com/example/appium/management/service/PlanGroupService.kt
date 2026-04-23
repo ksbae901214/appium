@@ -76,6 +76,25 @@ class PlanGroupService(
         return toGroup(group, plans.map(::toPlanStatus))
     }
 
+    /** 플랜 그룹의 모든 플랜을 init 으로 리셋 (재실행). */
+    fun run(planGroupId: String): PlanGroupResponse {
+        val group = planGroupRepository.findById(planGroupId).orElseThrow {
+            IllegalArgumentException("플랜 그룹을 찾을 수 없습니다: $planGroupId")
+        }
+        val plans = planStatusRepository.findByPlanGroupId(planGroupId)
+        plans.forEach { p ->
+            p.planStatus = "init"
+            p.planResult = null
+            p.failLastStep = null
+            p.exeDate = null
+            p.exeStartTime = null
+            p.exeEndTime = null
+            p.planBy = null
+        }
+        planStatusRepository.saveAll(plans)
+        return toGroup(group, plans.map(::toPlanStatus))
+    }
+
     @Transactional(readOnly = true)
     fun listPlans(): List<PlanStatusResponse> =
         planStatusRepository.findAll().map(::toPlanStatus)

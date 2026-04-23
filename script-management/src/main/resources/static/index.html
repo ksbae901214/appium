@@ -22,6 +22,8 @@
   button.primary { background:#0284c7; color:#fff; border:none; padding:0.4rem 1rem; border-radius:4px; cursor:pointer; font-size:0.85rem; grid-column:span 2; }
   button.primary:hover { background:#0369a1; }
   button.danger { background:#dc2626; color:#fff; border:none; padding:0.2rem 0.6rem; border-radius:3px; cursor:pointer; font-size:0.75rem; }
+  .btn-run { background:#16a34a; color:#fff; border:none; padding:0.3rem 0.8rem; border-radius:4px; cursor:pointer; font-size:0.8rem; white-space:nowrap; }
+  .btn-run:hover { background:#15803d; }
   table { width:100%; border-collapse:collapse; font-size:0.85rem; }
   th, td { padding:0.5rem; border-bottom:1px solid #334155; text-align:left; }
   th { color:#94a3b8; font-weight:600; font-size:0.75rem; text-transform:uppercase; }
@@ -164,7 +166,7 @@
         <button type="submit" class="primary">플랜 그룹 생성</button>
       </form>
       <table id="plan-groups-table"><thead><tr>
-        <th>GROUP_ID</th><th>이름</th><th>PLAN_COUNT</th><th>설명</th>
+        <th>GROUP_ID</th><th>이름</th><th>PLAN_COUNT</th><th>설명</th><th>액션</th>
       </tr></thead><tbody></tbody></table>
     </div>
   </section>
@@ -280,8 +282,17 @@ async function loadScenarios() {
 async function loadPlanGroups() {
   const groups = await api('/plan-groups');
   document.querySelector('#plan-groups-table tbody').innerHTML = groups.map(g => `
-    <tr><td>${g.planGroupId}</td><td>${g.planGroupName||''}</td><td>${g.planCount||0}</td><td>${g.planGroupDesc||''}</td></tr>`).join('');
+    <tr>
+      <td>${g.planGroupId}</td><td>${g.planGroupName||''}</td><td>${g.planCount||0}</td><td>${g.planGroupDesc||''}</td>
+      <td><button class="btn-run" onclick="runPlanGroup('${g.planGroupId}')">▶ 실행</button></td>
+    </tr>`).join('');
 }
+window.runPlanGroup = async (id) => {
+  if (!confirm(`${id} 플랜 그룹을 재실행하시겠습니까?\n(모든 플랜이 init으로 초기화됩니다)`)) return;
+  await api(`/plan-groups/${id}/run`, { method:'POST' });
+  await loadPlanGroups(); await loadPlans();
+  alert('실행 요청 완료. 에이전트가 연결되어 있으면 자동으로 시작됩니다.');
+};
 async function loadPlans() {
   const plans = await api('/plans');
   const badge = p => {
