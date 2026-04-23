@@ -8,6 +8,7 @@ import com.example.appium.common.entity.PlanStatusEntity
 import com.example.appium.common.exception.ApiException
 import com.example.appium.common.exception.ErrorCode
 import com.example.appium.common.repository.AppRepository
+import com.example.appium.common.repository.DeviceRepository
 import com.example.appium.common.repository.JobRepository
 import com.example.appium.common.repository.PlanGroupRepository
 import com.example.appium.common.repository.PlanStatusRepository
@@ -24,13 +25,19 @@ class PlanQueueService(
     private val scenarioRepository: ScenarioRepository,
     private val jobRepository: JobRepository,
     private val stepRepository: StepRepository,
-    private val appRepository: AppRepository
+    private val appRepository: AppRepository,
+    private val deviceRepository: DeviceRepository
 ) {
 
     fun fetchNext(deviceIds: List<String>, preferredAppId: String?): FetchNextScenarioData {
         if (deviceIds.isEmpty()) throw ApiException(ErrorCode.NO_IDLE_DEVICE)
 
-        val plan = deviceIds
+        // deviceIds may be UDIDs (from agent) or DB deviceIds — resolve both
+        val resolvedIds = deviceIds.map { id ->
+            deviceRepository.findByUdid(id)?.deviceId ?: id
+        }
+
+        val plan = resolvedIds
             .asSequence()
             .mapNotNull { deviceId ->
                 planStatusRepository.findFirstByDeviceIdAndPlanStatusOrderByCreatedAtAsc(deviceId, "init")
@@ -68,12 +75,15 @@ class PlanQueueService(
         }
         val bundleOrPackage = if (scenario.osType == 0) app?.aosPackageName else app?.iosPackageName
 
+        val targetUdid = plan.deviceId?.let { deviceRepository.findById(it).orElse(null)?.udid }
+            ?: plan.deviceId ?: ""
+
         return FetchNextScenarioData(
             planGroupID = plan.planGroupId ?: "",
             planID = plan.planId,
             planCount = planCount.toString().padStart(3, '0'),
             scenarioID = scId,
-            targetDeviceId = plan.deviceId ?: "",
+            targetDeviceId = targetUdid,
             job = JobDto(
                 id = job.jobId,
                 name = job.jobName ?: "",

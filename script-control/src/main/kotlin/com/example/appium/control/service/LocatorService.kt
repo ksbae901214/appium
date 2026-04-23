@@ -16,8 +16,14 @@ class LocatorService(
 ) {
 
     fun getLocators(appId: String): List<LocatorDto> {
-        if (!appRepository.existsById(appId)) throw ApiException(ErrorCode.APP_NOT_FOUND)
-        val locators = locatorRepository.findByAppId(appId)
+        // appId는 DB 기본키(AP000001) 또는 번들 ID(kr.co.nicevan...) 모두 허용
+        val resolvedAppId = when {
+            appRepository.existsById(appId) -> appId
+            else -> appRepository.findFirstByIosPackageName(appId)?.appId
+                ?: appRepository.findFirstByAosPackageName(appId)?.appId
+                ?: throw ApiException(ErrorCode.APP_NOT_FOUND)
+        }
+        val locators = locatorRepository.findByAppId(resolvedAppId)
         if (locators.isEmpty()) throw ApiException(ErrorCode.LOCATOR_EMPTY)
 
         return locators.map {

@@ -5,4 +5,6 @@ import org.springframework.data.jpa.repository.JpaRepository
 
 interface AppRepository : JpaRepository<AppEntity, String> {
     fun findByUseYn(useYn: String): List<AppEntity>
+    fun findFirstByIosPackageName(iosPackageName: String): AppEntity?
+    fun findFirstByAosPackageName(aosPackageName: String): AppEntity?
 }
