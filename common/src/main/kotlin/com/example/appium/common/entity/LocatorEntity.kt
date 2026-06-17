@@ -20,10 +20,10 @@ class LocatorEntity(
     @Column(name = "LOCATOR_TYPE", length = 1)
     var locatorType: String? = null,
 
-    @Column(name = "AOS_VALUE", length = 30)
+    @Column(name = "AOS_VALUE", length = 500)
     var aosValue: String? = null,
 
-    @Column(name = "IOS_VALUE", length = 30)
+    @Column(name = "IOS_VALUE", length = 500)
     var iosValue: String? = null,
 
     @Column(name = "LOCATOR_DESC", length = 300)

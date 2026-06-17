@@ -19,6 +19,13 @@ class PlanGroupController(private val planGroupService: PlanGroupService) {
     @PostMapping("/plan-groups/{id}/run")
     fun run(@PathVariable id: String): PlanGroupResponse = planGroupService.run(id)
 
+    @PostMapping("/plan-groups/{id}/set-job/{jobId}")
+    fun setJob(@PathVariable id: String, @PathVariable jobId: String): PlanGroupResponse =
+        planGroupService.setJob(id, jobId)
+
+    @DeleteMapping("/plan-groups/{id}")
+    fun delete(@PathVariable id: String) = planGroupService.delete(id)
+
     @GetMapping("/plans")
     fun listPlans(): List<PlanStatusResponse> = planGroupService.listPlans()
 }

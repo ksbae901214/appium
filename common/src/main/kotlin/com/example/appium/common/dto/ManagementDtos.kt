@@ -174,6 +174,7 @@ data class PlanGroupCreateRequest(
     val planGroupDesc: String?,
     val scenarioIds: List<String>,      // 포함할 시나리오
     val deviceIds: List<String>,         // 실행할 기기
+    val repeat: Int = 1,                 // 반복 실행 횟수
     val createdBy: String? = null
 )
 data class PlanGroupResponse(

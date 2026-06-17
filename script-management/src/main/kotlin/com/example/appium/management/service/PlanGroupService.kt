@@ -40,24 +40,27 @@ class PlanGroupService(
         val groupId = idGenerator.nextPlanGroupId()
         val plans = mutableListOf<PlanStatusEntity>()
 
+        val repeat = maxOf(1, req.repeat)
         req.scenarioIds.forEach { scId ->
             val scenario = scenarioRepository.findById(scId).orElse(null) ?: return@forEach
             val jobs = jobRepository.findByScId(scId)
             req.deviceIds.forEach { deviceId ->
                 jobs.forEach { job ->
-                    val plan = PlanStatusEntity(
-                        planId = idGenerator.nextPlanId(),
-                        planGroupId = groupId,
-                        scId = scId,
-                        planGroupDesc = req.planGroupDesc,
-                        appId = scenario.appId,
-                        deviceId = deviceId,
-                        jobId = job.jobId,
-                        planStatus = "init",
-                        createdBy = req.createdBy,
-                        createdAt = now
-                    )
-                    plans.add(plan)
+                    repeat(repeat) {
+                        val plan = PlanStatusEntity(
+                            planId = idGenerator.nextPlanId(),
+                            planGroupId = groupId,
+                            scId = scId,
+                            planGroupDesc = req.planGroupDesc,
+                            appId = scenario.appId,
+                            deviceId = deviceId,
+                            jobId = job.jobId,
+                            planStatus = "init",
+                            createdBy = req.createdBy,
+                            createdAt = now
+                        )
+                        plans.add(plan)
+                    }
                 }
             }
         }
@@ -73,6 +76,29 @@ class PlanGroupService(
         planGroupRepository.save(group)
         planStatusRepository.saveAll(plans)
 
+        return toGroup(group, plans.map(::toPlanStatus))
+    }
+
+    /** 플랜 그룹의 모든 플랜 jobId를 지정 jobId로 교체 후 init 리셋. */
+    fun setJob(planGroupId: String, jobId: String): PlanGroupResponse {
+        val group = planGroupRepository.findById(planGroupId).orElseThrow {
+            IllegalArgumentException("플랜 그룹을 찾을 수 없습니다: $planGroupId")
+        }
+        jobRepository.findById(jobId).orElseThrow {
+            IllegalArgumentException("Job을 찾을 수 없습니다: $jobId")
+        }
+        val plans = planStatusRepository.findByPlanGroupId(planGroupId)
+        plans.forEach { p ->
+            p.jobId = jobId
+            p.planStatus = "init"
+            p.planResult = null
+            p.failLastStep = null
+            p.exeDate = null
+            p.exeStartTime = null
+            p.exeEndTime = null
+            p.planBy = null
+        }
+        planStatusRepository.saveAll(plans)
         return toGroup(group, plans.map(::toPlanStatus))
     }
 
@@ -106,6 +132,11 @@ class PlanGroupService(
         planGroupDesc = pg.planGroupDesc,
         plans = plans
     )
+
+    fun delete(planGroupId: String) {
+        planStatusRepository.deleteByPlanGroupId(planGroupId)
+        planGroupRepository.deleteById(planGroupId)
+    }
 
     private fun toPlanStatus(e: PlanStatusEntity) = PlanStatusResponse(
         planId = e.planId,

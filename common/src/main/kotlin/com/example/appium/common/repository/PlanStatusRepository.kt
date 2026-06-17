@@ -8,4 +8,5 @@ interface PlanStatusRepository : JpaRepository<PlanStatusEntity, String> {
     fun findByPlanStatus(planStatus: String): List<PlanStatusEntity>
     fun findByDeviceIdAndPlanStatus(deviceId: String, planStatus: String): List<PlanStatusEntity>
     fun findFirstByDeviceIdAndPlanStatusOrderByCreatedAtAsc(deviceId: String, planStatus: String): PlanStatusEntity?
+    fun deleteByPlanGroupId(planGroupId: String)
 }
